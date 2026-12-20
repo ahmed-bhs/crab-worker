@@ -21,14 +21,15 @@ BRANCH_Y = ROW_Y - 16
 
 # Per framework: its logo's class, what dispatches, the queues crab-worker reads
 APPS = [
-    ("symfony", "Symfony", "ink", "$bus->dispatch(new Sum(1, 2));", "Redis, RabbitMQ, PostgreSQL"),
-    ("laravel", "Laravel", "laravel", "Sum::dispatch(1, 2)->onQueue('rust');", "Redis, PostgreSQL, MySQL"),
+    ("symfony", "Symfony", "ink", "$bus->dispatch(new OrderPlaced(1));", "Redis, RabbitMQ, PostgreSQL"),
+    ("laravel", "Laravel", "laravel", "OrderPlaced::dispatch(1)->onQueue('rust');", "Redis, PostgreSQL, MySQL"),
 ]
 RUST = [
-    ("code", "async fn sum(m: Sum) -> HandlerResult {"),
-    ("code", "    notify(m.a + m.b).await?;"),
-    ("code", "    Ok(())"),
-    ("code", "}"),
+    ("comment", "// in your app's own database"),
+    ("code", "query(\"UPDATE orders SET status = 'placed'"),
+    ("code", '       WHERE id = $1")'),
+    ("code", "    .bind(order.id).execute(&db).await?;"),
+    ("code", "Ok(())"),
 ]
 # What the handler returns, what happens, and how: for Symfony, then for Laravel
 OUTCOMES = [
@@ -55,8 +56,8 @@ def app(index, name, title, css, line, queues):
     return [
         f'<rect class="card" x="{PAD}" y="{y}" width="{CARD_WIDTH}" height="{APP_HEIGHT}" rx="10"/>',
         icon(name, PAD + 16, y + 16, 26, css),
-        f'<text class="title" x="{PAD + 56}" y="{y + 24}">{title}</text>',
-        *code(PAD + 56, y + 44, [("code", line)]),
+        f'<text class="title" x="{PAD + 50}" y="{y + 24}">{title}</text>',
+        *code(PAD + 50, y + 44, [("code", line)]),
         f'<path class="wire" d="M{left_end + 12},{middle} H{RIGHT - 14}"/>',
         f'<path class="head" d="M{RIGHT - 19},{middle - 5} l6,5 l-6,5"/>',
         f'<g transform="translate({left_end + 30} {middle})"><g class="mail" style="animation-delay:{-1.3 * index}s">'
@@ -94,7 +95,7 @@ def main():
         f'<rect class="card" x="{RIGHT}" y="{PAD}" width="{CARD_WIDTH}" height="{RUST_HEIGHT}" rx="10"/>',
         icon("rust", RIGHT + 16, PAD + 10, 22, "ink"),
         f'<text class="title" x="{RIGHT + 48}" y="{PAD + 27}">Your handler, in Rust: the same for both</text>',
-        *code(RIGHT + 18, PAD + 54, RUST),
+        *code(RIGHT + 18, PAD + 50, RUST),
         # What comes next
         f'<path class="wire" d="M{rust_center},{PAD + RUST_HEIGHT} V{BRANCH_Y}"/>',
         f'<path class="wire" d="M{first:.1f},{BRANCH_Y} H{last:.1f}"/>',
@@ -140,8 +141,8 @@ def main():
     svg = (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {HEIGHT}" width="{WIDTH}" '
         f'height="{HEIGHT}" role="img" aria-label="Symfony and Laravel each dispatch onto their queue; the '
-        f"Rust handler "
-        f"takes the message. Ok removes it, an error retries it, reject gives it up, "
+        f"Rust handler takes the message and updates the app's database. "
+        f"Ok removes it, an error retries it, reject gives it up, "
         f'and a sender sends messages back to PHP">\n'
         f"<style>{style}\n</style>\n" + "\n".join(body) + "\n</svg>\n"
     )
