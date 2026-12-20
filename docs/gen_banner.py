@@ -1,23 +1,21 @@
 """Draws docs/banner.svg, the README's header: python3 docs/gen_banner.py.
 
-Symfony and Laravel dispatch onto one queue; crab-worker, in Rust, takes the messages off it, and
-the crab runs away with them.
+Symfony and Laravel dispatch onto one queue; crab-worker, in Rust, takes the messages off it: the
+crab runs away with them.
 Logos from Simple Icons (CC0), in docs/icons/. Light and dark follow the reader's theme.
 """
 
-import math
 import re
 from pathlib import Path
 
 import crab
-from lightning import STYLE, bolt, flash
+from lightning import STYLE
 
 DOCS = Path(__file__).parent
-WIDTH, HEIGHT = 960, 354
-CRAB_TOP = 164
+WIDTH, HEIGHT = 960, 170
 TRACK_Y = 74
-TRACK_FROM, TRACK_TO = 300, 690
-ENVELOPES = 5
+TRACK_FROM, TRACK_TO = 290, 590
+ENVELOPES = 4
 DURATION = 4.0  # seconds for one envelope to cross
 
 
@@ -38,16 +36,6 @@ def envelope(index):
     )
 
 
-def lightning(cx, cy):
-    """Bolts leaving the crab, all around it but below, where its name is."""
-    for index, (angle, length) in enumerate(
-        [(-165, 34), (-128, 30), (-92, 26), (-52, 32), (-14, 38), (22, 30), (158, 28)]
-    ):
-        x, y = math.cos(math.radians(angle)), math.sin(math.radians(angle))
-        path = bolt((cx + 54 * x, cy + 46 * y), (cx + (54 + length) * x, cy + (46 + length) * y), index, 6, 4)
-        yield flash(path, index * 0.67)
-
-
 def main():
     left_center, right_center = 160, 790
     body = [
@@ -66,14 +54,10 @@ def main():
         *(envelope(index) for index in range(ENVELOPES)),
         "</g>",
         # Rust side
-        *lightning(right_center, TRACK_Y),
-        *crab.catcher(right_center, TRACK_Y - 1, 0.56),
+        *crab.runner(right_center, TRACK_Y - 18, 0.8),
         f'<text class="name strong" x="{right_center}" y="{TRACK_Y + 56}" text-anchor="middle">crab-worker</text>',
         f'<text class="caption" x="{right_center}" y="{TRACK_Y + 78}" text-anchor="middle">'
         "handles them, in Rust</text>",
-        f'<g transform="translate(0 {CRAB_TOP})">',
-        *crab.scene(),
-        "</g>",
     ]
     distance = TRACK_TO - TRACK_FROM - 24
     style = f"""
@@ -111,7 +95,7 @@ def main():
     svg = (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {HEIGHT}" width="{WIDTH}" '
         f'height="{HEIGHT}" role="img" aria-label="Symfony and Laravel dispatch messages onto Redis, '
-        f'RabbitMQ, PostgreSQL or MySQL; crab-worker handles them in Rust, up to 7 times faster than the PHP worker">\n'
+        f'RabbitMQ, PostgreSQL or MySQL; crab-worker handles them in Rust">\n'
         f"<style>{style}\n</style>\n" + "\n".join(body) + "\n</svg>\n"
     )
     (DOCS / "banner.svg").write_text(svg)

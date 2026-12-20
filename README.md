@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/banner.svg" alt="Symfony and Laravel dispatch onto one queue; crab-worker handles the messages in Rust, up to 7× faster than the PHP worker" width="100%"></p>
+<p align="center"><img src="docs/banner.svg" alt="Symfony and Laravel dispatch onto one queue; crab-worker handles the messages in Rust" width="100%"></p>
 
 <h1 align="center">crab-worker</h1>
 
