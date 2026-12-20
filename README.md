@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/banner.svg" alt="Symfony and Laravel dispatch onto one queue; crab-worker handles the messages in Rust" width="100%"></p>
+<p align="center"><img src="docs/banner.svg" alt="Symfony and Laravel dispatch onto one queue; crab-worker handles the messages in Rust, up to 7× faster than the PHP worker" width="100%"></p>
 
 <h1 align="center">crab-worker</h1>
 
@@ -17,15 +17,11 @@ PHP keeps dispatching. Rust handles the messages that hurt: many at once, in a f
 
 <p align="center"><img src="docs/php-vs-rust.svg" alt="Under the same load, the PHP worker falls behind while the Rust worker keeps the queue empty" width="100%"></p>
 
-<p align="center"><img src="docs/hero.svg" alt="A crab in racing goggles runs with a trail of lightning: up to 7× faster than the PHP worker, under the same load" width="100%"></p>
+<h3 align="center">Measured</h3>
 
-<p align="center"><img src="docs/benchmarks.svg" alt="Handler waiting 20 ms, concurrency 64: Redis, PHP 402 msg/s in 1,086 MB, crab-worker 2,632 msg/s in 6 MB; RabbitMQ, PHP 381 msg/s in 1,087 MB, crab-worker 2,740 msg/s in 16 MB" width="100%"></p>
+<p align="center"><img src="docs/benchmarks.svg" alt="On RabbitMQ, Symfony worker against crab-worker: 381 against 2,740 messages per second; on a VM with 2 vCPUs and 4 GB, 21 % against 4 % of the CPU and 1,093 MB against 12 MB" width="100%"></p>
 
-<p align="center"><b>What it leaves free on a small VM</b></p>
-
-<p align="center"><img src="docs/vm.svg" alt="Simulated VM with 2 vCPUs and 4 GB, 100 messages per second: PHP uses 16 % of the CPU and 1,118 MB, Rust uses 3 % of the CPU and 4 MB" width="100%"></p>
-
-<p align="center"><sub>Symfony 8.2, <code>messenger:consume --concurrency=64</code>. Method and full results: <a href="docs/benchmarks.md">docs/benchmarks.md</a>.</sub></p>
+<p align="center"><sub>Symfony 8.2, <code>messenger:consume --concurrency=64</code>. Redis, method and full results: <a href="docs/benchmarks.md">docs/benchmarks.md</a>.</sub></p>
 
 ## How it fits
 

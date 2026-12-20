@@ -1,11 +1,11 @@
 """CPU and memory of one worker on a small VM, PHP then Rust, under the same steady load.
 
-    docker compose up -d redis
+    docker compose up -d rabbitmq
     docker build -t crab-worker-bench-php bench/php
     docker build -t crab-worker-bench-rust -f bench/rust/Dockerfile .
-    python3 bench/vm.py && python3 docs/gen_vm.py
+    python3 bench/vm.py && python3 docs/gen_benchmarks.py
 
-Each worker runs alone in a container limited to the VM's size; Redis runs outside of it. Figures
+Each worker runs alone in a container limited to the VM's size; the broker runs outside of it. Figures
 come from the container's cgroup (v2), so memory shared between PHP processes counts once, and
 memory is what `docker stats` shows: current usage without the inactive file cache.
 """
@@ -18,6 +18,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).parent.parent
 PERIOD = 0.5
+BOOT = 10  # seconds left out of the CPU average: PHP starts its processes when the load comes
+BROKERS = ["-e", "REDIS_URL=redis://redis:6379", "-e", "AMQP_URI=amqp://guest:guest@rabbitmq:5672/%2f"]
 
 
 def run(*command):
@@ -39,14 +41,13 @@ def measure(name, image, command, network, args):
         "--rm",
         "--network",
         network,
-        "-e",
-        "REDIS_URL=redis://redis:6379",
+        *BROKERS,
         "crab-worker-bench-rust",
     ]
-    run(*rust, "fill", "redis", "0")
+    run(*rust, "fill", args.transport, "0")
     container = run(
         "docker", "run", "-d", "--network", network, f"--cpus={args.cpus}", f"--memory={args.memory}g",
-        f"--memory-swap={args.memory}g", "-e", f"WAIT_MS={args.wait}", "-e", "REDIS_URL=redis://redis:6379",
+        f"--memory-swap={args.memory}g", "-e", f"WAIT_MS={args.wait}", *BROKERS,
         image, *command,
     )  # fmt: skip
     samples = []
@@ -59,7 +60,7 @@ def measure(name, image, command, network, args):
             time.sleep(PERIOD)
             now = time.monotonic()
             if feeder is None and now - start >= args.warmup:
-                feeder = subprocess.Popen([*rust, "feed", "redis", str(args.messages), str(args.rate)])
+                feeder = subprocess.Popen([*rust, "feed", args.transport, str(args.messages), str(args.rate)])
             try:
                 cpu, memory = counters(cgroup)
             except OSError:
@@ -81,7 +82,7 @@ def measure(name, image, command, network, args):
             raise SystemExit(f"{name} failed ({code}):\n{run('docker', 'logs', container)}")
     finally:
         run("docker", "rm", "-f", container)
-    load = [s for s in samples if args.warmup + 5 <= s["t"] <= args.warmup + args.messages / args.rate]
+    load = [s for s in samples if args.warmup + BOOT <= s["t"] <= args.warmup + args.messages / args.rate]
     return {
         "name": name,
         "cpu_average": round(sum(s["cpu"] for s in load) / len(load), 2),
@@ -93,6 +94,7 @@ def measure(name, image, command, network, args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--transport", choices=["amqp", "redis"], default="amqp")
     parser.add_argument("--cpus", type=int, default=2)
     parser.add_argument("--memory", type=int, default=4, help="GB")
     parser.add_argument("--rate", type=int, default=100, help="messages per second")
@@ -103,14 +105,15 @@ def main():
     parser.add_argument("--timeout", type=int, default=400)
     args = parser.parse_args()
 
-    redis = run("docker", "compose", "ps", "-q", "redis")
+    service = {"amqp": "rabbitmq", "redis": "redis"}[args.transport]
+    broker = run("docker", "compose", "ps", "-q", service)
     networks = run(
-        "docker", "inspect", "-f", "{{range $name, $_ := .NetworkSettings.Networks}}{{$name}} {{end}}", redis
+        "docker", "inspect", "-f", "{{range $name, $_ := .NetworkSettings.Networks}}{{$name}} {{end}}", broker
     )
     network = networks.split()[0]
-    php = ["php", "bin/console", "messenger:consume", "redis", f"--limit={args.messages}"]
+    php = ["php", "bin/console", "messenger:consume", args.transport, f"--limit={args.messages}"]
     php.append(f"--concurrency={args.concurrency}")
-    rust = ["consume", "redis", str(args.messages), str(args.concurrency), str(args.wait)]
+    rust = ["consume", args.transport, str(args.messages), str(args.concurrency), str(args.wait)]
 
     results = [
         measure("PHP", "crab-worker-bench-php", php, network, args),

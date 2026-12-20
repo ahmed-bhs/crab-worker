@@ -11,7 +11,7 @@
 //! cargo run --release --example bench -- consume redis 20000 64
 //!
 //! # A steady load for a worker already running, 100 messages a second (bench/vm.py):
-//! cargo run --release --example bench -- feed redis 6000 100
+//! cargo run --release --example bench -- feed amqp 6000 100
 //! ```
 
 // Counts and rates: precision loss is irrelevant here.
@@ -89,9 +89,12 @@ async fn main() {
     let args = args();
 
     if args.mode == Mode::Feed {
-        assert!(args.transport == "redis", "feed only knows redis");
         // The second number is a rate here, not a concurrency.
-        feed_redis(args.messages, args.concurrency).await;
+        match args.transport.as_str() {
+            "redis" => feed_redis(args.messages, args.concurrency).await,
+            "amqp" => feed_amqp(args.messages, args.concurrency).await,
+            other => panic!("feed does not know `{other}`: redis or amqp"),
+        }
         return;
     }
     if args.mode != Mode::Consume {
@@ -290,26 +293,39 @@ async fn fill_amqp(messages: usize) {
         .await
         .unwrap();
 
+    for _ in 0..messages {
+        publish(&channel).await;
+    }
+    // Closing waits for the broker to have every message.
+    channel.close(200, "sent").await.unwrap();
+    connection.close(200, "sent").await.unwrap();
+}
+
+/// A message as Symfony's AMQP transport writes it.
+async fn publish(channel: &lapin::Channel) {
     let mut headers = FieldTable::default();
     headers.insert(ShortString::from("type"), AMQPValue::LongString(LongString::from(TYPE)));
     let properties = BasicProperties::default()
         .with_headers(headers)
         .with_content_type(ShortString::from("application/json"))
         .with_delivery_mode(2);
+    channel
+        .basic_publish("", "bench", BasicPublishOptions::default(), BODY.as_bytes(), properties)
+        .await
+        .unwrap();
+}
 
+/// Publishes `messages` to the queue at `rate` per second, as a web application would.
+async fn feed_amqp(messages: usize, rate: usize) {
+    let connection = Connection::connect(&amqp_uri(), ConnectionProperties::default())
+        .await
+        .unwrap();
+    let channel = connection.create_channel().await.unwrap();
+    let mut tick = tokio::time::interval(Duration::from_secs_f64(1.0 / rate as f64));
     for _ in 0..messages {
-        channel
-            .basic_publish(
-                "",
-                "bench",
-                BasicPublishOptions::default(),
-                BODY.as_bytes(),
-                properties.clone(),
-            )
-            .await
-            .unwrap();
+        tick.tick().await;
+        publish(&channel).await;
     }
-    // Closing waits for the broker to have every message.
     channel.close(200, "sent").await.unwrap();
     connection.close(200, "sent").await.unwrap();
 }

@@ -1,6 +1,6 @@
 # Benchmarks
 
-<img src="benchmarks.svg" alt="Throughput and peak memory, PHP against crab-worker, at concurrency 64" width="100%">
+<img src="benchmarks.svg" alt="On RabbitMQ, PHP against crab-worker: speed, then CPU and memory on a small VM" width="100%">
 
 Same messages, same handler, one worker each, on a 16-core laptop with the brokers from
 `docker-compose.yml`. Symfony 8.2 runs `messenger:consume` with opcache, in prod mode; its
@@ -62,16 +62,27 @@ acknowledged.
 
 <img src="vm.svg" alt="CPU and memory over time on a simulated VM, PHP against crab-worker" width="100%">
 
-Both workers get the same steady load, 100 messages per second for a minute, each waiting 300 ms on an
-API. The peak at the start is PHP booting its 64 processes; the CPU average leaves it out. The VM is
-simulated: a container limited to 2 vCPUs and 4 GB, with Redis outside of it.
+Both workers get the same steady load from RabbitMQ, 100 messages per second for 40 seconds, each
+waiting 300 ms on an API. The peak at the start is PHP booting its 64 processes; the CPU average
+leaves it out. The VM is simulated: a container limited to 2 vCPUs and 4 GB, with the broker outside
+of it. The laptop ran on battery, its CPU slowed down: read the CPU figures against each other.
+
+| Broker   | Worker                      | CPU, average | Memory, peak |
+|----------|-----------------------------|-------------:|-------------:|
+| RabbitMQ | Symfony, `--concurrency=64` |         21 % |     1,093 MB |
+| RabbitMQ | crab-worker, 64             |          4 % |        12 MB |
+| Redis    | Symfony, `--concurrency=64` |         16 % |     1,118 MB |
+| Redis    | crab-worker, 64             |          3 % |         4 MB |
+
+The Redis rows come from another run, of a minute: compare the two workers on one broker, not the
+brokers.
 
 To measure on your own server, with Docker (Linux, cgroup v2):
 
 ```bash
-docker compose up -d redis
+docker compose up -d rabbitmq
 docker build -t crab-worker-bench-php bench/php
 docker build -t crab-worker-bench-rust -f bench/rust/Dockerfile .
-python3 bench/vm.py --cpus 2 --memory 4     # also --rate, --wait, --concurrency
+python3 bench/vm.py --cpus 2 --memory 4     # also --transport, --rate, --wait, --concurrency
 python3 docs/gen_vm.py                      # redraws docs/vm.svg
 ```
