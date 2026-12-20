@@ -1,10 +1,4 @@
-<p align="center">
-  <img src="https://cdn.simpleicons.org/symfony/000000/ffffff" height="44" alt="Symfony">
-  &nbsp;&nbsp;&nbsp;
-  <img src="https://cdn.simpleicons.org/laravel" height="44" alt="Laravel">
-  &nbsp;&nbsp;&nbsp;<b>→</b>&nbsp;&nbsp;&nbsp;
-  <img src="https://cdn.simpleicons.org/rust/000000/ffffff" height="44" alt="Rust">
-</p>
+<p align="center"><img src="docs/banner.svg" alt="Symfony and Laravel dispatch onto one queue; crab-worker handles the messages in Rust" width="100%"></p>
 
 <h1 align="center">crab-worker</h1>
 
@@ -22,6 +16,8 @@ PHP keeps dispatching. Rust handles the messages that hurt: many at once, in a f
 </p>
 
 <p align="center"><img src="docs/php-vs-rust.svg" alt="Under the same load, the PHP worker falls behind while the Rust worker keeps the queue empty" width="100%"></p>
+
+<h3 align="center">Measured</h3>
 
 <p align="center"><img src="docs/benchmarks.svg" alt="Handler waiting 20 ms, concurrency 64: Redis, PHP 291 msg/s in 2,285 MB, crab-worker 2,439 msg/s in 6 MB; RabbitMQ, PHP 278 msg/s in 2,286 MB, crab-worker 2,703 msg/s in 17 MB" width="100%"></p>
 
