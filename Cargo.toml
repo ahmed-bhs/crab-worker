@@ -1,6 +1,6 @@
 [package]
 name = "crab-worker"
-version = "0.1.0-beta.4"
+version = "0.1.0"
 edition = "2024"
 rust-version = "1.88"
 description = "A Rust worker for Symfony Messenger and Laravel queues: run handlers for messages sent to PostgreSQL, MySQL, RabbitMQ or Redis"
@@ -75,6 +75,9 @@ required-features = ["redis"]
 [[test]]
 name = "database"
 required-features = ["postgres", "mysql"]
+
+[package.metadata.docs.rs]
+all-features = true
 
 [lints.rust]
 unsafe_code = "forbid"

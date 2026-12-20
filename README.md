@@ -9,6 +9,8 @@ PHP keeps dispatching. Rust handles the messages that hurt: many at once, in a f
 
 <p align="center">
 
+[![crates.io](https://img.shields.io/crates/v/crab-worker.svg)](https://crates.io/crates/crab-worker)
+[![docs.rs](https://img.shields.io/docsrs/crab-worker)](https://docs.rs/crab-worker)
 [![CI](https://github.com/ahmed-bhs/crab-worker/actions/workflows/ci.yml/badge.svg)](https://github.com/ahmed-bhs/crab-worker/actions/workflows/ci.yml)
 [![MSRV 1.88](https://img.shields.io/badge/rust-1.88%2B-orange.svg)](Cargo.toml)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
@@ -40,8 +42,8 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 
 ```bash
 mkdir worker && cd worker
-curl -sSfL https://github.com/ahmed-bhs/crab-worker/archive/v0.1.0-beta.4.tar.gz | tar xz --strip-components=2 crab-worker-0.1.0-beta.4/template
-cargo add crab-worker --git https://github.com/ahmed-bhs/crab-worker --tag v0.1.0-beta.4
+curl -sSfL https://github.com/ahmed-bhs/crab-worker/archive/v0.1.0.tar.gz | tar xz --strip-components=2 crab-worker-0.1.0/template
+cargo add crab-worker@0.1
 make test      # no broker needed
 ```
 
@@ -49,7 +51,7 @@ Commit `worker/` with the rest of your project, `Cargo.lock` included: everyone,
 builds the same versions. The `crab-worker` command (`check`, `stats`, `peek`) is a separate tool, for your machine:
 
 ```bash
-cargo install --locked --all-features --git https://github.com/ahmed-bhs/crab-worker --tag v0.1.0-beta.4 crab-worker
+cargo install --locked --all-features crab-worker
 ```
 
 **3. Point both sides at the same queue**, in the PHP app's `.env`, with one of:

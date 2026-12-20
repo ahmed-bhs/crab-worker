@@ -27,7 +27,7 @@ problem ([errors.md](errors.md)), so it can run before a deployment.
 The `crab-worker` command reads the transport without consuming anything:
 
 ```bash
-cargo install --locked --all-features --git https://github.com/ahmed-bhs/crab-worker --tag v0.1.0-beta.4 crab-worker
+cargo install --locked --all-features crab-worker
 
 crab-worker stats     # reads CRAB_WORKER_DSN, and DATABASE_URL for doctrine://
 crab-worker peek 10

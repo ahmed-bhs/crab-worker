@@ -38,11 +38,11 @@ jobs:
 With Docker, `docker build -t my-worker:1.2.0 worker` does the release build; push the image to your
 registry.
 
-To move to another version of crab-worker, change its tag on your machine, test, and commit
+To move to another version of crab-worker, change its version on your machine, test, and commit
 `Cargo.toml` and `Cargo.lock`:
 
 ```bash
-cargo add crab-worker --git https://github.com/ahmed-bhs/crab-worker --tag v0.1.0-beta.4
+cargo add crab-worker@0.1
 make test
 ```
 
