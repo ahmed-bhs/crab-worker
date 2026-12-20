@@ -38,14 +38,20 @@ needs its queue configured.
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 ```
 
-**2. Add the worker**, from the root of your Symfony or Laravel project:
+**2. Create the worker**, once, from the root of your Symfony or Laravel project:
 
 ```bash
 mkdir worker && cd worker
-curl -sSfL https://github.com/ahmed-bhs/crab-worker/archive/main.tar.gz | tar xz --strip-components=2 crab-worker-main/template
-cargo add crab-worker --git https://github.com/ahmed-bhs/crab-worker
-cargo install --git https://github.com/ahmed-bhs/crab-worker crab-worker   # the stats and peek commands
-make test                                                                  # no broker needed
+curl -sSfL https://github.com/ahmed-bhs/crab-worker/archive/v0.1.0-beta.3.tar.gz | tar xz --strip-components=2 crab-worker-0.1.0-beta.3/template
+cargo add crab-worker --git https://github.com/ahmed-bhs/crab-worker --tag v0.1.0-beta.3
+make test      # no broker needed
+```
+
+Commit `worker/` with the rest of your project, `Cargo.lock` included: everyone, and the CI, then
+builds the same versions. The `stats` and `peek` commands are a separate tool, for your machine:
+
+```bash
+cargo install --locked --git https://github.com/ahmed-bhs/crab-worker --tag v0.1.0-beta.3 crab-worker
 ```
 
 **3. Point both sides at the same queue**, in the PHP app's `.env`, with one of:
@@ -85,14 +91,10 @@ The examples use PostgreSQL (`DATABASE_URL`) and send a message back to Symfony
 make run
 ```
 
-`make run` compiles the worker first: a few minutes the first time, seconds afterwards. For
-production, compile once, in your CI or a Docker image, and deploy the result:
+`make run` compiles the worker first: a few minutes the first time, seconds afterwards.
 
-```bash
-cargo build --release      # gives one file: target/release/worker
-```
-
-The server runs that file as it is, without Rust or PHP. With systemd, Docker or Kubernetes:
+**In production, none of these commands run.** Your CI compiles the worker, and the server only gets
+the result, one file or a Docker image, without Rust, Cargo or Git:
 [docs/deployment.md](docs/deployment.md).
 
 > [!TIP]

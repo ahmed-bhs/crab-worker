@@ -5,7 +5,7 @@ edition = "2024"
 publish = false
 
 [dependencies]
-# In your project: cargo add crab-worker --git https://github.com/ahmed-bhs/crab-worker
+# In your project: cargo add crab-worker --git https://github.com/ahmed-bhs/crab-worker --tag v0.1.0-beta.3
 crab-worker = { path = ".." }
 serde = { version = "1", features = ["derive"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }

@@ -3,6 +3,49 @@
 The worker is one executable, `target/release/worker`. Something has to keep it running and
 restart it after a deployment: systemd, Docker or Kubernetes.
 
+## From your machine to production
+
+| Where                 | What runs                                                         | Needs          |
+|-----------------------|-------------------------------------------------------------------|----------------|
+| Your machine, once    | The [Quick start](../README.md#quick-start); commit `worker/` and its `Cargo.lock` | Rust |
+| Your machine, daily   | `make run`, `make test`                                           | Rust           |
+| CI                    | `cargo test --locked`, then the release build or the Docker image | Rust or Docker |
+| Production            | The executable, or the image                                      | Neither        |
+
+Do not compile on the production server: it takes minutes of CPU, needs Rust there, and a failed
+build would stop the deployment half way.
+
+`--locked` makes Cargo use the exact versions of `Cargo.lock`, and fail if that file is out of date,
+so that production gets what you tested. In GitHub Actions, for example:
+
+```yaml
+jobs:
+  worker:
+    runs-on: ubuntu-22.04          # the system of the server, or an older one
+    defaults:
+      run: { working-directory: worker }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --locked
+      - run: cargo build --release --locked
+      - uses: actions/upload-artifact@v4
+        with:
+          name: worker
+          path: worker/target/release/worker
+```
+
+With Docker, `docker build -t my-worker:1.2.0 worker` does the release build; push the image to your
+registry.
+
+To move to another version of crab-worker, change its tag on your machine, test, and commit
+`Cargo.toml` and `Cargo.lock`:
+
+```bash
+cargo add crab-worker --git https://github.com/ahmed-bhs/crab-worker --tag v0.1.0-beta.3
+make test
+```
+
 ## What it does by itself
 
 | Event                                | The worker                                                    |
@@ -49,7 +92,8 @@ Wants=network-online.target
 User=www-data
 # The PHP app, whose .env files the worker reads.
 Environment=CRAB_WORKER_APP_DIR=/var/www/my-app
-ExecStart=/var/www/my-app/worker/target/release/worker
+# The executable the CI built.
+ExecStart=/usr/local/bin/my-worker
 Restart=always
 RestartSec=5
 # A wrong configuration: restarting will not help.
@@ -77,7 +121,7 @@ The template has a `Dockerfile`; its image holds the executable and no Rust or P
 # compose.yaml
 services:
   worker:
-    build: worker
+    image: registry.example.com/my-worker:1.2.0   # or, on your machine, build: worker
     restart: unless-stopped
     stop_grace_period: 30s        # Docker's 10 s is too short
     environment:
