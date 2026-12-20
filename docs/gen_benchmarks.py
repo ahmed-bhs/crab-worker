@@ -10,8 +10,8 @@ from pathlib import Path
 # Handler waiting 20 ms, 2,000 messages, concurrency 64 (docs/benchmarks.md).
 ROWS = [
     # transport, (php msg/s, rust msg/s), (php MB, rust MB)
-    ("Redis", (291, 2439), (2285, 6)),
-    ("RabbitMQ", (278, 2703), (2286, 17)),
+    ("Redis", (402, 2632), (1086, 6)),
+    ("RabbitMQ", (381, 2740), (1087, 16)),
 ]
 SERIES = [("PHP", "Symfony, 64 processes"), ("Rust", "crab-worker, 64 tasks")]
 
@@ -70,7 +70,7 @@ def legend():
 
 
 def main():
-    speedup = min(rust / php for _, (php, rust), _ in ROWS)
+    speedups = [rust / php for _, (php, rust), _ in ROWS]
     savings = [php / rust for _, _, (php, rust) in ROWS]
     body = [
         f'<rect class="card" x="0.5" y="0.5" width="{WIDTH - 1}" height="{HEIGHT - 1}" rx="8"/>',
@@ -79,8 +79,8 @@ def main():
         *panel(
             0,
             "Throughput",
-            f"{speedup:.0f}&#215; more messages",
-            "per second, at the same concurrency",
+            f"{min(speedups):.1f}&#215; to {max(speedups):.1f}&#215; faster",
+            "same concurrency, start-up included",
             "msg/s",
             [r[1] for r in ROWS],
         ),

@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" width="960" height="300" role="img" aria-label="Handler waiting 20 ms, concurrency 64. Redis: PHP 291 msg/s in 2,285 MB, crab-worker 2,439 msg/s in 6 MB; RabbitMQ: PHP 278 msg/s in 2,286 MB, crab-worker 2,703 msg/s in 17 MB">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" width="960" height="300" role="img" aria-label="Handler waiting 20 ms, concurrency 64. Redis: PHP 402 msg/s in 1,086 MB, crab-worker 2,632 msg/s in 6 MB; RabbitMQ: PHP 381 msg/s in 1,087 MB, crab-worker 2,740 msg/s in 16 MB">
 <style>
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
            font-size: 13px; fill: #1f2328; }
@@ -24,31 +24,31 @@
 <rect class="s1" x="284" y="18" width="14" height="14" rx="3"/>
 <text class="legend" x="306" y="30"><tspan class="strong">Rust</tspan> · crab-worker, 64 tasks</text>
 <text class="title" x="24.0" y="66">Throughput</text>
-<text class="hero" x="24.0" y="104">8&#215; more messages</text>
-<text class="note" x="24.0" y="126">per second, at the same concurrency</text>
+<text class="hero" x="24.0" y="104">6.5&#215; to 7.2&#215; faster</text>
+<text class="note" x="24.0" y="126">same concurrency, start-up included</text>
 <line class="axis" x1="120.0" x2="120.0" y1="144" y2="268"/>
 <text class="label" x="108.0" y="177" text-anchor="end">Redis</text>
-<path class="s0" d="M120.0,150 h22.9 a4.0,4.0 0 0 1 4.0,4.0 v14.0 a4.0,4.0 0 0 1 -4.0,4.0 h-22.9 z"/>
-<text class="value" x="154.91453940066592" y="166">291 msg/s</text>
-<path class="s1" d="M120.0,174 h221.6 a4.0,4.0 0 0 1 4.0,4.0 v14.0 a4.0,4.0 0 0 1 -4.0,4.0 h-221.6 z"/>
-<text class="value strong" x="353.5826859045505" y="190">2,439 msg/s</text>
+<path class="s0" d="M120.0,150 h32.7 a4.0,4.0 0 0 1 4.0,4.0 v14.0 a4.0,4.0 0 0 1 -4.0,4.0 h-32.7 z"/>
+<text class="value" x="164.67883211678833" y="166">402 msg/s</text>
+<path class="s1" d="M120.0,174 h236.1 a4.0,4.0 0 0 1 4.0,4.0 v14.0 a4.0,4.0 0 0 1 -4.0,4.0 h-236.1 z"/>
+<text class="value strong" x="368.1459854014598" y="190">2,632 msg/s</text>
 <text class="label" x="108.0" y="243" text-anchor="end">RabbitMQ</text>
-<path class="s0" d="M120.0,216 h21.7 a4.0,4.0 0 0 1 4.0,4.0 v14.0 a4.0,4.0 0 0 1 -4.0,4.0 h-21.7 z"/>
-<text class="value" x="153.71217166111728" y="232">278 msg/s</text>
+<path class="s0" d="M120.0,216 h30.8 a4.0,4.0 0 0 1 4.0,4.0 v14.0 a4.0,4.0 0 0 1 -4.0,4.0 h-30.8 z"/>
+<text class="value" x="162.76277372262774" y="232">381 msg/s</text>
 <path class="s1" d="M120.0,240 h246.0 a4.0,4.0 0 0 1 4.0,4.0 v14.0 a4.0,4.0 0 0 1 -4.0,4.0 h-246.0 z"/>
-<text class="value strong" x="378.0" y="256">2,703 msg/s</text>
+<text class="value strong" x="378.0" y="256">2,740 msg/s</text>
 <text class="title" x="504.0" y="66">Peak memory</text>
-<text class="hero" x="504.0" y="104">134&#215; to 381&#215; less memory</text>
+<text class="hero" x="504.0" y="104">68&#215; to 181&#215; less memory</text>
 <text class="note" x="504.0" y="126">the worker's processes only, not Redis nor RabbitMQ</text>
 <line class="axis" x1="600.0" x2="600.0" y1="144" y2="268"/>
 <text class="label" x="588.0" y="177" text-anchor="end">Redis</text>
-<path class="s0" d="M600.0,150 h245.9 a4.0,4.0 0 0 1 4.0,4.0 v14.0 a4.0,4.0 0 0 1 -4.0,4.0 h-245.9 z"/>
-<text class="value" x="857.8906386701663" y="166">2,285 MB</text>
+<path class="s0" d="M600.0,150 h245.8 a4.0,4.0 0 0 1 4.0,4.0 v14.0 a4.0,4.0 0 0 1 -4.0,4.0 h-245.8 z"/>
+<text class="value" x="857.770009199632" y="166">1,086 MB</text>
 <path class="s1" d="M600.0,174 h1.5 a1.5,1.5 0 0 1 1.5,1.5 v19.0 a1.5,1.5 0 0 1 -1.5,1.5 h-1.5 z"/>
 <text class="value strong" x="611.0" y="190">6 MB</text>
 <text class="label" x="588.0" y="243" text-anchor="end">RabbitMQ</text>
 <path class="s0" d="M600.0,216 h246.0 a4.0,4.0 0 0 1 4.0,4.0 v14.0 a4.0,4.0 0 0 1 -4.0,4.0 h-246.0 z"/>
-<text class="value" x="858.0" y="232">2,286 MB</text>
-<path class="s1" d="M600.0,240 h1.5 a1.5,1.5 0 0 1 1.5,1.5 v19.0 a1.5,1.5 0 0 1 -1.5,1.5 h-1.5 z"/>
-<text class="value strong" x="611.0" y="256">17 MB</text>
+<text class="value" x="858.0" y="232">1,087 MB</text>
+<path class="s1" d="M600.0,240 h1.8 a1.8399264029438822,1.8399264029438822 0 0 1 1.8399264029438822,1.8399264029438822 v18.320147194112234 a1.8399264029438822,1.8399264029438822 0 0 1 -1.8399264029438822,1.8399264029438822 h-1.8 z"/>
+<text class="value strong" x="611.6798528058878" y="256">16 MB</text>
 </svg>

@@ -19,9 +19,13 @@ PHP keeps dispatching. Rust handles the messages that hurt: many at once, in a f
 
 <h3 align="center">Measured</h3>
 
-<p align="center"><img src="docs/benchmarks.svg" alt="Handler waiting 20 ms, concurrency 64: Redis, PHP 291 msg/s in 2,285 MB, crab-worker 2,439 msg/s in 6 MB; RabbitMQ, PHP 278 msg/s in 2,286 MB, crab-worker 2,703 msg/s in 17 MB" width="100%"></p>
+<p align="center"><img src="docs/benchmarks.svg" alt="Handler waiting 20 ms, concurrency 64: Redis, PHP 402 msg/s in 1,086 MB, crab-worker 2,632 msg/s in 6 MB; RabbitMQ, PHP 381 msg/s in 1,087 MB, crab-worker 2,740 msg/s in 16 MB" width="100%"></p>
 
-<p align="center"><sub>Handler waiting 20 ms, like an API call. Symfony 8.2 <code>messenger:consume --concurrency=64</code>. Details: <a href="docs/benchmarks.md">docs/benchmarks.md</a>.</sub></p>
+<p align="center"><b>What it leaves free on a small VM</b></p>
+
+<p align="center"><img src="docs/vm.svg" alt="Simulated VM with 2 vCPUs and 4 GB, 100 messages per second: PHP uses 16 % of the CPU and 1,118 MB, Rust uses 3 % of the CPU and 4 MB" width="100%"></p>
+
+<p align="center"><sub>Symfony 8.2, <code>messenger:consume --concurrency=64</code>. Method and full results: <a href="docs/benchmarks.md">docs/benchmarks.md</a>.</sub></p>
 
 ## How it fits
 
@@ -36,17 +40,39 @@ flowchart LR
 
 ## Quick start
 
-**1. Point both sides at the same queue**, in the PHP app's `.env`:
+The worker is a Rust program, installed with Cargo. There is no Composer package: your PHP app only
+needs its queue configured.
+
+**1. Install Rust**, once, on the machine that compiles ([rustup.rs](https://rustup.rs)):
+
+```bash
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+```
+
+**2. Add the worker**, from the root of your Symfony or Laravel project:
+
+```bash
+git clone --depth 1 https://github.com/ahmed-bhs/crab-worker /tmp/crab-worker
+cp -r /tmp/crab-worker/template worker
+cd worker
+cargo add crab-worker --git https://github.com/ahmed-bhs/crab-worker
+cargo install --git https://github.com/ahmed-bhs/crab-worker crab-worker   # the stats and peek commands
+make test                                                                  # no broker needed
+```
+
+**3. Point both sides at the same queue**, in the PHP app's `.env`, with one of:
 
 ```dotenv
-CRAB_WORKER_DSN=redis://localhost:6379/rust      # Symfony: a Messenger transport
-CRAB_WORKER_DSN=laravel://?queue=rust            # Laravel: its own .env does the rest
+# Symfony: a Messenger transport
+CRAB_WORKER_DSN=redis://localhost:6379/rust
+# Laravel: its own variables do the rest
+CRAB_WORKER_DSN=laravel://?queue=rust
 ```
 
 Then send messages there: a `routing` entry in Symfony ([docs/symfony.md](docs/symfony.md)), or
 `->onQueue('rust')` in Laravel ([docs/laravel.md](docs/laravel.md)).
 
-**2. Write the handler** in [`template/`](template), copied into the PHP project as `worker/`:
+**4. Write the handler** in `worker/src/`, in place of the examples:
 
 ```rust
 #[derive(Deserialize)]
@@ -62,11 +88,24 @@ pub async fn sum(message: Sum) -> HandlerResult {
 }
 ```
 
-**3. Run it:**
+The examples use PostgreSQL (`DATABASE_URL`) and send a message back to Symfony
+(`MESSENGER_TRANSPORT_DSN`). Remove what you do not need from `src/services.rs` and `src/lib.rs`.
+
+**5. Run it:**
 
 ```bash
-cd worker && make run
+make run
 ```
+
+`make run` compiles the worker first: a few minutes the first time, seconds afterwards. For
+production, compile once, in your CI or a Docker image, and deploy the result:
+
+```bash
+cargo build --release      # gives one file: target/release/worker
+```
+
+The server runs that file as it is, without Rust or PHP. Build it on the same system as the server, or an
+older one (same CPU architecture, same or older glibc).
 
 > [!TIP]
 > The worker reads the PHP app's `.env` files itself, retries included: nothing is configured twice.

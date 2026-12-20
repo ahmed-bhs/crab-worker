@@ -9,6 +9,9 @@
 //! # Or in two steps, to compare with another worker on the same messages (bench/compare.sh):
 //! cargo run --release --example bench -- fill redis 20000
 //! cargo run --release --example bench -- consume redis 20000 64
+//!
+//! # A steady load for a worker already running, 100 messages a second (bench/vm.py):
+//! cargo run --release --example bench -- feed redis 6000 100
 //! ```
 
 // Counts and rates: precision loss is irrelevant here.
@@ -45,6 +48,7 @@ struct Sum {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Mode {
     Fill,
+    Feed,
     Consume,
     Both,
 }
@@ -61,6 +65,7 @@ fn args() -> Args {
     let mut args = std::env::args().skip(1).peekable();
     let mode = match args.peek().map(String::as_str) {
         Some("fill") => Mode::Fill,
+        Some("feed") => Mode::Feed,
         Some("consume") => Mode::Consume,
         _ => Mode::Both,
     };
@@ -83,6 +88,12 @@ fn args() -> Args {
 async fn main() {
     let args = args();
 
+    if args.mode == Mode::Feed {
+        assert!(args.transport == "redis", "feed only knows redis");
+        // The second number is a rate here, not a concurrency.
+        feed_redis(args.messages, args.concurrency).await;
+        return;
+    }
     if args.mode != Mode::Consume {
         match args.transport.as_str() {
             "postgres" => fill_postgres(args.messages).await,
@@ -206,9 +217,7 @@ async fn fill_redis(messages: usize) {
         .await
         .unwrap();
 
-    let entry =
-        serde_json::json!({ "body": BODY, "headers": serde_json::from_str::<serde_json::Value>(HEADERS).unwrap() })
-            .to_string();
+    let entry = redis_entry();
     for chunk in (0..messages).collect::<Vec<_>>().chunks(1_000) {
         let mut pipe = redis::pipe();
         for _ in chunk {
@@ -220,6 +229,34 @@ async fn fill_redis(messages: usize) {
                 .ignore();
         }
         let _: () = pipe.query_async(&mut connection).await.unwrap();
+    }
+}
+
+/// A message as Symfony's Redis transport writes it.
+fn redis_entry() -> String {
+    serde_json::json!({ "body": BODY, "headers": serde_json::from_str::<serde_json::Value>(HEADERS).unwrap() })
+        .to_string()
+}
+
+/// Adds `messages` to the stream at `rate` per second, as a web application would.
+async fn feed_redis(messages: usize, rate: usize) {
+    let mut connection = redis::Client::open(redis_url())
+        .unwrap()
+        .get_multiplexed_async_connection()
+        .await
+        .unwrap();
+    let entry = redis_entry();
+    let mut tick = tokio::time::interval(Duration::from_secs_f64(1.0 / rate as f64));
+    for _ in 0..messages {
+        tick.tick().await;
+        let _: String = redis::cmd("XADD")
+            .arg("bench")
+            .arg("*")
+            .arg("message")
+            .arg(&entry)
+            .query_async(&mut connection)
+            .await
+            .unwrap();
     }
 }
 

@@ -1,4 +1,4 @@
-# Python is only used by the scripts under docs/.
+# Python is only used by the scripts under docs/ and bench/.
 line-length = 120
 target-version = "py310"
 
