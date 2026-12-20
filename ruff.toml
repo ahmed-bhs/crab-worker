@@ -1,0 +1,10 @@
+# Python is only used by the scripts under docs/.
+line-length = 120
+target-version = "py310"
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+
+[lint.per-file-ignores]
+# A one-off SVG generator: long template lines and short lambdas read better here.
+"docs/gen_php_vs_rust.py" = ["E501", "E702", "E731"]

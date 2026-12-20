@@ -1,0 +1,93 @@
+[package]
+name = "crab-worker"
+version = "0.1.0-beta.2"
+edition = "2024"
+rust-version = "1.88"
+description = "A Rust worker for Symfony Messenger and Laravel queues: run handlers for messages sent to PostgreSQL, MySQL, RabbitMQ or Redis"
+license = "AGPL-3.0-or-later"
+readme = "README.md"
+repository = "https://github.com/ahmed-bhs/crab-worker"
+documentation = "https://docs.rs/crab-worker"
+keywords = ["symfony", "laravel", "messenger", "queue", "worker"]
+categories = ["asynchronous", "network-programming"]
+
+[features]
+default = ["postgres", "amqp", "redis", "cli"]
+# The `crab-worker` command: stats, peek, send.
+cli = ["dep:tracing-subscriber"]
+postgres = ["dep:sqlx", "sqlx/postgres", "sqlx/any", "dep:uuid"]
+# Symfony's database on MariaDB or MySQL, for handlers: crab_worker::database::mysql().
+mysql = ["dep:sqlx", "sqlx/mysql", "sqlx/any", "dep:uuid"]
+amqp = ["dep:lapin", "dep:futures-util"]
+redis = ["dep:redis", "dep:uuid"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros", "sync", "time"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"], optional = true }
+url = "2"
+percent-encoding = "2"
+
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "tls-rustls"], optional = true }
+lapin = { version = "2", optional = true }
+uuid = { version = "1", features = ["v4"], optional = true }
+futures-util = { version = "0.3", default-features = false, optional = true }
+redis = { version = "0.27", features = ["tokio-comp", "streams", "connection-manager", "script"], optional = true }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["full"] }
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[[bin]]
+name = "crab-worker"
+required-features = ["postgres", "amqp", "redis", "cli"]
+
+[[example]]
+name = "worker"
+
+[[example]]
+name = "laravel"
+required-features = ["redis", "postgres"]
+
+[[example]]
+name = "bench"
+required-features = ["postgres", "amqp", "redis"]
+
+[[test]]
+name = "postgres"
+required-features = ["postgres"]
+
+[[test]]
+name = "amqp"
+required-features = ["amqp"]
+
+[[test]]
+name = "redis"
+required-features = ["redis"]
+
+[[test]]
+name = "database"
+required-features = ["postgres", "mysql"]
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_debug_implementations = "warn"
+unreachable_pub = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+# Noise for this crate: errors are documented on the type, not on every function.
+missing_errors_doc = "allow"
+module_name_repetitions = "allow"
+
+[[test]]
+name = "laravel"
+required-features = ["postgres", "mysql", "redis"]
+
+[[test]]
+name = "send"
+required-features = ["postgres", "amqp", "redis"]
