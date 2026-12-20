@@ -124,14 +124,16 @@
 <g class="paper step last" style="animation-name:pile11"><rect x="239" y="54" width="22" height="16" rx="2"/><path d="M239,55 L250,63 L261,55"/></g>
 <g class="paper step last" style="animation-name:pile12"><rect x="215" y="54" width="22" height="16" rx="2"/><path d="M215,55 L226,63 L237,55"/></g>
 <g class="paper step last" style="animation-name:pile13"><rect x="191" y="54" width="22" height="16" rx="2"/><path d="M191,55 L202,63 L213,55"/></g>
-<g transform="translate(652 60)"><g class="sway">
+<g transform="translate(652 57) scale(1.35)"><g class="sway">
 <rect class="skin" x="-20" y="4" width="9" height="16" rx="3"/>
 <rect class="skin" x="-4" y="4" width="9" height="16" rx="3"/>
 <rect class="skin" x="12" y="4" width="9" height="16" rx="3"/>
 <ellipse class="skin" rx="26" ry="17"/><circle class="skin" cx="24" cy="-8" r="13"/>
 <ellipse class="ear" cx="18" cy="-8" rx="7" ry="10"/><circle class="pupil" cx="28" cy="-11" r="2"/>
 <path class="trunk" d="M35,-4 q10,6 6,18 q-1,4 3,4"/><path class="tail" d="M-26,-4 q-6,2 -6,8"/>
-<g class="paper"><rect x="35" y="14" width="22" height="16" rx="2"/><path d="M35,15 L46,23 L57,15"/></g>
+<g transform="translate(46 21) scale(0.741)">
+<g class="paper"><rect x="-11" y="-8" width="22" height="16" rx="2"/><path d="M-11,-7 L0,1 L11,-7"/></g>
+</g>
 </g></g>
 <text class="step count bad" style="animation-name:php0" x="948" y="64" text-anchor="end">0</text>
 <text class="step count bad" style="animation-name:php1" x="948" y="64" text-anchor="end">6</text>
@@ -187,7 +189,7 @@
 <path class="arm" d="M38,2 L62,-14"/><path class="arm" d="M-38,2 L-60,4"/>
 <path class="claw" d="M58,-12 C58,-34 78,-44 96,-36 L80,-24 L100,-20 C94,-4 70,2 58,-12 Z"/>
 <path class="claw" d="M-56,2 C-62,-16 -82,-22 -96,-12 L-82,-4 L-98,4 C-88,18 -66,16 -56,2 Z"/>
-<g class="held" transform="translate(104 -30) rotate(-8)"><rect x="-13" y="-9.5" width="26" height="19" rx="2"/><path d="M-13,-8 L0,1.5 L13,-8"/></g>
+<g class="held" transform="translate(104 -30) rotate(-8) scale(1.36)"><rect x="-13" y="-9.5" width="26" height="19" rx="2"/><path d="M-13,-8 L0,1.5 L13,-8"/></g>
 <path class="shell" d="M-50,8 C-50,-26 -26,-38 0,-38 C26,-38 50,-26 50,8 C50,30 26,38 0,38 C-26,38 -50,30 -50,8 Z"/>
 <path class="shine" d="M-34,-14 C-26,-27 -12,-31 0,-31"/>
 <path class="mark" d="M-18,10 L-28,24 L-19,23 L-24,34 L-9,18 L-18,19 L-12,10 Z"/>

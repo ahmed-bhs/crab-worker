@@ -50,7 +50,7 @@ def runner(x, y, scale):
         '<path class="claw" d="M58,-12 C58,-34 78,-44 96,-36 L80,-24 L100,-20 C94,-4 70,2 58,-12 Z"/>',
         '<path class="claw" d="M-56,2 C-62,-16 -82,-22 -96,-12 L-82,-4 L-98,4 C-88,18 -66,16 -56,2 Z"/>',
         # The message it took off the queue
-        '<g class="held" transform="translate(104 -30) rotate(-8)">'
+        '<g class="held" transform="translate(104 -30) rotate(-8) scale(1.36)">'
         '<rect x="-13" y="-9.5" width="26" height="19" rx="2"/>'
         '<path d="M-13,-8 L0,1.5 L13,-8"/></g>',
         *face(),

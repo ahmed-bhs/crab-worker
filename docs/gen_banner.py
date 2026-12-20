@@ -75,15 +75,17 @@ def counter(name, count, x, y, css, suffix=""):
     return texts, frames
 
 
-def elephant(x, y):
+def elephant(x, y, scale):
     """An original little elephant, carrying one message at a time."""
     return [
-        f'<g transform="translate({x} {y})"><g class="sway">',
+        f'<g transform="translate({x} {y}) scale({scale})"><g class="sway">',
         *(f'<rect class="skin" x="{left}" y="4" width="9" height="16" rx="3"/>' for left in (-20, -4, 12)),
         '<ellipse class="skin" rx="26" ry="17"/><circle class="skin" cx="24" cy="-8" r="13"/>',
         '<ellipse class="ear" cx="18" cy="-8" rx="7" ry="10"/><circle class="pupil" cx="28" cy="-11" r="2"/>',
         '<path class="trunk" d="M35,-4 q10,6 6,18 q-1,4 3,4"/><path class="tail" d="M-26,-4 q-6,2 -6,8"/>',
-        envelope(46, 22, 'class="paper"'),
+        f'<g transform="translate(46 21) scale({1 / scale:.3f})">',
+        envelope(0, 0, 'class="paper"'),
+        "</g>",
         "</g></g>",
     ]
 
@@ -124,7 +126,7 @@ def main():
         *lane(PHP_Y, "PHP worker", "1 at a time", "php"),
         *waiting,
         *pile,
-        *elephant(WORKER_X - 16, PHP_Y - 2),
+        *elephant(WORKER_X - 16, PHP_Y - 5, 1.35),
         *php,
         # One crab-worker: it does not
         *lane(RUST_Y, "crab-worker", f"{CONCURRENCY} at a time", "rust"),
