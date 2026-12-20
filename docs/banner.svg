@@ -1,35 +1,40 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 170" width="960" height="170" role="img" aria-label="Symfony and Laravel dispatch messages onto Redis, RabbitMQ, PostgreSQL or MySQL; crab-worker handles them in Rust">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 214" width="960" height="214" role="img" aria-label="Symfony and Laravel dispatch onto Redis, RabbitMQ, PostgreSQL or MySQL. Under the same load, the queue of one PHP worker grows to thousands of messages; crab-worker keeps its own empty">
 <style>
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1f2328; }
-    .name { font-size: 15px; font-weight: 600; }
-    .strong { font-size: 17px; font-weight: 700; fill: #ce422b; }
-    .caption { font-size: 13px; fill: #656d76; }
-    .mono { fill: #1f2328; }
-    .laravel { fill: #ff2d20; }
-    .track { stroke: #d8dee4; stroke-width: 2; stroke-dasharray: 2 6; stroke-linecap: round; }
-    .head { fill: none; stroke: #d8dee4; stroke-width: 2; stroke-linejoin: round; }
-    .mail rect, .held rect { fill: #fff; stroke: #6a63c4; stroke-width: 1.6; }
-    .mail path, .held path { fill: none; stroke: #6a63c4; stroke-width: 1.6; stroke-linejoin: round; }
-    .mail { opacity: 0; animation: ride 4.0s linear infinite; }
+    .name { font-size: 16px; font-weight: 700; }
+    .label { font-size: 13px; font-weight: 600; }
+    .caption { font-size: 12.5px; fill: #656d76; }
+    .small { font-size: 11.5px; fill: #656d76; }
+    .count { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .php { fill: #5b5f97; } .rust { fill: #ce422b; }
+    .bad { fill: #bf3989; } .good { fill: #1a7f37; }
+    .ink { fill: #1f2328; } .laravel { fill: #ff2d20; }
+    .track { fill: none; stroke: #d0d7de; stroke-width: 2; stroke-dasharray: 2 6; stroke-linecap: round; }
+    .head { fill: none; stroke: #d0d7de; stroke-width: 2; stroke-linejoin: round; }
+    .paper rect, .held rect { fill: #fff; stroke: #6a63c4; stroke-width: 1.6; }
+    .paper path, .held path { fill: none; stroke: #6a63c4; stroke-width: 1.6; stroke-linejoin: round; }
+    .skin { fill: #777bb4; } .ear { fill: #5b5f97; }
+    .trunk { fill: none; stroke: #777bb4; stroke-width: 7; stroke-linecap: round; }
+    .tail { fill: none; stroke: #777bb4; stroke-width: 2; stroke-linecap: round; }
+    .sway { animation: sway 2s ease-in-out infinite alternate; }
+    .step { opacity: 0; animation: 7.5s step-end infinite; }
+    .mail { opacity: 0; animation: ride 1.5s linear infinite; }
+    @keyframes sway { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
     @keyframes ride {
-      0% { transform: translateX(12px); opacity: 0; }
-      10% { opacity: 1; }
-      85% { opacity: 1; }
-      100% { transform: translateX(276px); opacity: 0; }
+      0% { transform: translateX(0); opacity: 0; }
+      12%, 88% { opacity: 1; }
+      100% { transform: translateX(324px); opacity: 0; }
     }
-    @media (prefers-reduced-motion: reduce) {
-      .mail { animation: none; opacity: 1; }
-      .mail:nth-child(2) { transform: translateX(83px); }
-      .mail:nth-child(3) { transform: translateX(166px); }
-      .mail:nth-child(n+4) { display: none; }
-    }
+    @keyframes php0 { 0.00% { opacity: 1; } 3.33% { opacity: 0; } } @keyframes php1 { 0% { opacity: 0; } 3.33% { opacity: 1; } 6.67% { opacity: 0; } } @keyframes php2 { 0% { opacity: 0; } 6.67% { opacity: 1; } 10.00% { opacity: 0; } } @keyframes php3 { 0% { opacity: 0; } 10.00% { opacity: 1; } 13.33% { opacity: 0; } } @keyframes php4 { 0% { opacity: 0; } 13.33% { opacity: 1; } 16.67% { opacity: 0; } } @keyframes php5 { 0% { opacity: 0; } 16.67% { opacity: 1; } 20.00% { opacity: 0; } } @keyframes php6 { 0% { opacity: 0; } 20.00% { opacity: 1; } 23.33% { opacity: 0; } } @keyframes php7 { 0% { opacity: 0; } 23.33% { opacity: 1; } 26.67% { opacity: 0; } } @keyframes php8 { 0% { opacity: 0; } 26.67% { opacity: 1; } 30.00% { opacity: 0; } } @keyframes php9 { 0% { opacity: 0; } 30.00% { opacity: 1; } 33.33% { opacity: 0; } } @keyframes php10 { 0% { opacity: 0; } 33.33% { opacity: 1; } 36.67% { opacity: 0; } } @keyframes php11 { 0% { opacity: 0; } 36.67% { opacity: 1; } 40.00% { opacity: 0; } } @keyframes php12 { 0% { opacity: 0; } 40.00% { opacity: 1; } 43.33% { opacity: 0; } } @keyframes php13 { 0% { opacity: 0; } 43.33% { opacity: 1; } 46.67% { opacity: 0; } } @keyframes php14 { 0% { opacity: 0; } 46.67% { opacity: 1; } 50.00% { opacity: 0; } } @keyframes php15 { 0% { opacity: 0; } 50.00% { opacity: 1; } 53.33% { opacity: 0; } } @keyframes php16 { 0% { opacity: 0; } 53.33% { opacity: 1; } 56.67% { opacity: 0; } } @keyframes php17 { 0% { opacity: 0; } 56.67% { opacity: 1; } 60.00% { opacity: 0; } } @keyframes php18 { 0% { opacity: 0; } 60.00% { opacity: 1; } 63.33% { opacity: 0; } } @keyframes php19 { 0% { opacity: 0; } 63.33% { opacity: 1; } 66.67% { opacity: 0; } } @keyframes php20 { 0% { opacity: 0; } 66.67% { opacity: 1; } 70.00% { opacity: 0; } } @keyframes php21 { 0% { opacity: 0; } 70.00% { opacity: 1; } 73.33% { opacity: 0; } } @keyframes php22 { 0% { opacity: 0; } 73.33% { opacity: 1; } 76.67% { opacity: 0; } } @keyframes php23 { 0% { opacity: 0; } 76.67% { opacity: 1; } 80.00% { opacity: 0; } } @keyframes php24 { 0% { opacity: 0; } 80.00% { opacity: 1; } 83.33% { opacity: 0; } } @keyframes php25 { 0% { opacity: 0; } 83.33% { opacity: 1; } 86.67% { opacity: 0; } } @keyframes php26 { 0% { opacity: 0; } 86.67% { opacity: 1; } 90.00% { opacity: 0; } } @keyframes php27 { 0% { opacity: 0; } 90.00% { opacity: 1; } 93.33% { opacity: 0; } } @keyframes php28 { 0% { opacity: 0; } 93.33% { opacity: 1; } 96.67% { opacity: 0; } } @keyframes php29 { 0% { opacity: 0; } 96.67% { opacity: 1; } } @keyframes wait0 { 0.00% { opacity: 1; } 3.33% { opacity: 0; } } @keyframes wait1 { 0% { opacity: 0; } 3.33% { opacity: 1; } 6.67% { opacity: 0; } } @keyframes wait2 { 0% { opacity: 0; } 6.67% { opacity: 1; } 10.00% { opacity: 0; } } @keyframes wait3 { 0% { opacity: 0; } 10.00% { opacity: 1; } 13.33% { opacity: 0; } } @keyframes wait4 { 0% { opacity: 0; } 13.33% { opacity: 1; } 16.67% { opacity: 0; } } @keyframes wait5 { 0% { opacity: 0; } 16.67% { opacity: 1; } 20.00% { opacity: 0; } } @keyframes wait6 { 0% { opacity: 0; } 20.00% { opacity: 1; } 23.33% { opacity: 0; } } @keyframes wait7 { 0% { opacity: 0; } 23.33% { opacity: 1; } 26.67% { opacity: 0; } } @keyframes wait8 { 0% { opacity: 0; } 26.67% { opacity: 1; } 30.00% { opacity: 0; } } @keyframes wait9 { 0% { opacity: 0; } 30.00% { opacity: 1; } 33.33% { opacity: 0; } } @keyframes wait10 { 0% { opacity: 0; } 33.33% { opacity: 1; } 36.67% { opacity: 0; } } @keyframes wait11 { 0% { opacity: 0; } 36.67% { opacity: 1; } 40.00% { opacity: 0; } } @keyframes wait12 { 0% { opacity: 0; } 40.00% { opacity: 1; } 43.33% { opacity: 0; } } @keyframes wait13 { 0% { opacity: 0; } 43.33% { opacity: 1; } 46.67% { opacity: 0; } } @keyframes wait14 { 0% { opacity: 0; } 46.67% { opacity: 1; } 50.00% { opacity: 0; } } @keyframes wait15 { 0% { opacity: 0; } 50.00% { opacity: 1; } 53.33% { opacity: 0; } } @keyframes wait16 { 0% { opacity: 0; } 53.33% { opacity: 1; } 56.67% { opacity: 0; } } @keyframes wait17 { 0% { opacity: 0; } 56.67% { opacity: 1; } 60.00% { opacity: 0; } } @keyframes wait18 { 0% { opacity: 0; } 60.00% { opacity: 1; } 63.33% { opacity: 0; } } @keyframes wait19 { 0% { opacity: 0; } 63.33% { opacity: 1; } 66.67% { opacity: 0; } } @keyframes wait20 { 0% { opacity: 0; } 66.67% { opacity: 1; } 70.00% { opacity: 0; } } @keyframes wait21 { 0% { opacity: 0; } 70.00% { opacity: 1; } 73.33% { opacity: 0; } } @keyframes wait22 { 0% { opacity: 0; } 73.33% { opacity: 1; } 76.67% { opacity: 0; } } @keyframes wait23 { 0% { opacity: 0; } 76.67% { opacity: 1; } 80.00% { opacity: 0; } } @keyframes wait24 { 0% { opacity: 0; } 80.00% { opacity: 1; } 83.33% { opacity: 0; } } @keyframes wait25 { 0% { opacity: 0; } 83.33% { opacity: 1; } 86.67% { opacity: 0; } } @keyframes wait26 { 0% { opacity: 0; } 86.67% { opacity: 1; } 90.00% { opacity: 0; } } @keyframes wait27 { 0% { opacity: 0; } 90.00% { opacity: 1; } 93.33% { opacity: 0; } } @keyframes wait28 { 0% { opacity: 0; } 93.33% { opacity: 1; } 96.67% { opacity: 0; } } @keyframes wait29 { 0% { opacity: 0; } 96.67% { opacity: 1; } } @keyframes rust0 { 0.00% { opacity: 1; } 3.33% { opacity: 0; } } @keyframes rust1 { 0% { opacity: 0; } 3.33% { opacity: 1; } 6.67% { opacity: 0; } } @keyframes rust2 { 0% { opacity: 0; } 6.67% { opacity: 1; } 10.00% { opacity: 0; } } @keyframes rust3 { 0% { opacity: 0; } 10.00% { opacity: 1; } 13.33% { opacity: 0; } } @keyframes rust4 { 0% { opacity: 0; } 13.33% { opacity: 1; } 16.67% { opacity: 0; } } @keyframes rust5 { 0% { opacity: 0; } 16.67% { opacity: 1; } 20.00% { opacity: 0; } } @keyframes rust6 { 0% { opacity: 0; } 20.00% { opacity: 1; } 23.33% { opacity: 0; } } @keyframes rust7 { 0% { opacity: 0; } 23.33% { opacity: 1; } 26.67% { opacity: 0; } } @keyframes rust8 { 0% { opacity: 0; } 26.67% { opacity: 1; } 30.00% { opacity: 0; } } @keyframes rust9 { 0% { opacity: 0; } 30.00% { opacity: 1; } 33.33% { opacity: 0; } } @keyframes rust10 { 0% { opacity: 0; } 33.33% { opacity: 1; } 36.67% { opacity: 0; } } @keyframes rust11 { 0% { opacity: 0; } 36.67% { opacity: 1; } 40.00% { opacity: 0; } } @keyframes rust12 { 0% { opacity: 0; } 40.00% { opacity: 1; } 43.33% { opacity: 0; } } @keyframes rust13 { 0% { opacity: 0; } 43.33% { opacity: 1; } 46.67% { opacity: 0; } } @keyframes rust14 { 0% { opacity: 0; } 46.67% { opacity: 1; } 50.00% { opacity: 0; } } @keyframes rust15 { 0% { opacity: 0; } 50.00% { opacity: 1; } 53.33% { opacity: 0; } } @keyframes rust16 { 0% { opacity: 0; } 53.33% { opacity: 1; } 56.67% { opacity: 0; } } @keyframes rust17 { 0% { opacity: 0; } 56.67% { opacity: 1; } 60.00% { opacity: 0; } } @keyframes rust18 { 0% { opacity: 0; } 60.00% { opacity: 1; } 63.33% { opacity: 0; } } @keyframes rust19 { 0% { opacity: 0; } 63.33% { opacity: 1; } 66.67% { opacity: 0; } } @keyframes rust20 { 0% { opacity: 0; } 66.67% { opacity: 1; } 70.00% { opacity: 0; } } @keyframes rust21 { 0% { opacity: 0; } 70.00% { opacity: 1; } 73.33% { opacity: 0; } } @keyframes rust22 { 0% { opacity: 0; } 73.33% { opacity: 1; } 76.67% { opacity: 0; } } @keyframes rust23 { 0% { opacity: 0; } 76.67% { opacity: 1; } 80.00% { opacity: 0; } } @keyframes rust24 { 0% { opacity: 0; } 80.00% { opacity: 1; } 83.33% { opacity: 0; } } @keyframes rust25 { 0% { opacity: 0; } 83.33% { opacity: 1; } 86.67% { opacity: 0; } } @keyframes rust26 { 0% { opacity: 0; } 86.67% { opacity: 1; } 90.00% { opacity: 0; } } @keyframes rust27 { 0% { opacity: 0; } 90.00% { opacity: 1; } 93.33% { opacity: 0; } } @keyframes rust28 { 0% { opacity: 0; } 93.33% { opacity: 1; } 96.67% { opacity: 0; } } @keyframes rust29 { 0% { opacity: 0; } 96.67% { opacity: 1; } } @keyframes pile0 { 0% { opacity: 0; } 3.33% { opacity: 1; } } @keyframes pile1 { 0% { opacity: 0; } 3.33% { opacity: 1; } } @keyframes pile2 { 0% { opacity: 0; } 3.33% { opacity: 1; } } @keyframes pile3 { 0% { opacity: 0; } 3.33% { opacity: 1; } } @keyframes pile4 { 0% { opacity: 0; } 3.33% { opacity: 1; } } @keyframes pile5 { 0% { opacity: 0; } 3.33% { opacity: 1; } } @keyframes pile6 { 0% { opacity: 0; } 6.67% { opacity: 1; } } @keyframes pile7 { 0% { opacity: 0; } 10.00% { opacity: 1; } } @keyframes pile8 { 0% { opacity: 0; } 16.67% { opacity: 1; } } @keyframes pile9 { 0% { opacity: 0; } 23.33% { opacity: 1; } } @keyframes pile10 { 0% { opacity: 0; } 33.33% { opacity: 1; } } @keyframes pile11 { 0% { opacity: 0; } 46.67% { opacity: 1; } } @keyframes pile12 { 0% { opacity: 0; } 63.33% { opacity: 1; } } @keyframes pile13 { 0% { opacity: 0; } 83.33% { opacity: 1; } }
     @media (prefers-color-scheme: dark) {
-      text, .mono { fill: #e6edf3; }
-      .strong { fill: #e0603f; }
-      .caption { fill: #8b949e; }
+      text, .ink { fill: #e6edf3; }
+      .caption, .small { fill: #8b949e; }
+      .php { fill: #8f88e6; } .rust { fill: #e0603f; }
+      .bad { fill: #db61a2; } .good { fill: #3fb950; }
       .track, .head { stroke: #30363d; }
-      .mail rect, .held rect { fill: #0d1117; stroke: #8f88e6; }
-      .mail path, .held path { stroke: #8f88e6; }
+      .paper rect, .held rect { fill: #0d1117; stroke: #8f88e6; }
+      .paper path, .held path { stroke: #8f88e6; }
+      .skin { fill: #8c90c8; } .ear { fill: #6d71aa; } .trunk, .tail { stroke: #8c90c8; }
     }
     .bolt path { fill: none; stroke-linejoin: round; stroke-linecap: round; }
     .glow { stroke: #ff9500; stroke-width: 8; opacity: .22; }
@@ -60,22 +65,118 @@
       .run, .pose0, .pose1 { animation: none; }
       .pose1 { display: none; }
     }
+    @media (prefers-reduced-motion: reduce) {
+      .step, .mail, .sway { animation: none; }
+      .last { opacity: 1; }
+    }
 </style>
-<path class="mono" transform="translate(82 48) scale(2.1666666666666665)" d="M24 12c0 6.628-5.372 12-12 12S0 18.628 0 12 5.372 0 12 0s12 5.372 12 12zm-6.753-7.561c-1.22.042-2.283.715-3.075 1.644-.878 1.02-1.461 2.229-1.881 3.461-.753-.614-1.332-1.414-2.539-1.761-.966-.297-2.015-.105-2.813.514-.41.319-.71.757-.861 1.254-.36 1.176.381 2.225.719 2.6l.737.79c.15.154.519.56.339 1.138-.193.631-.951 1.037-1.732.799-.348-.106-.848-.366-.734-.73.045-.15.152-.263.21-.391.052-.11.077-.194.095-.242.141-.465-.053-1.07-.551-1.223-.465-.143-.939-.03-1.125.566-.209.68.117 1.913 1.86 2.449 2.04.628 3.765-.484 4.009-1.932.153-.907-.255-1.582-1.006-2.447l-.612-.677c-.371-.37-.497-1.002-.114-1.485.324-.409.785-.584 1.539-.379 1.103.3 1.594 1.063 2.412 1.68-.338 1.11-.56 2.223-.759 3.222l-.123.746c-.585 3.07-1.033 4.757-2.194 5.726-.234.166-.57.416-1.073.434-.266.005-.352-.176-.355-.257-.006-.184.15-.271.255-.353.154-.083.39-.224.372-.674-.016-.532-.456-.994-1.094-.973-.477.017-1.203.465-1.176 1.286.028.85.819 1.485 2.012 1.444.638-.021 2.062-.281 3.464-1.949 1.633-1.911 2.09-4.101 2.434-5.706l.383-2.116c.213.024.441.042.69.048 2.032.044 3.049-1.01 3.064-1.776.01-.464-.304-.921-.744-.91-.386.009-.718.278-.806.654-.094.428.646.813.068 1.189-.41.266-1.146.452-2.184.3l.188-1.042c.386-1.976.859-4.407 2.661-4.467.132-.007.612.006.623.323.003.105-.022.134-.147.375-.115.155-.174.345-.168.537.017.504.4.836.957.816.743-.023.955-.748.945-1.119-.032-.874-.952-1.424-2.17-1.386z"/>
-<path class="laravel" transform="translate(186 48) scale(2.1666666666666665)" d="M23.642 5.43a.364.364 0 01.014.1v5.149c0 .135-.073.26-.189.326l-4.323 2.49v4.934a.378.378 0 01-.188.326L9.93 23.949a.316.316 0 01-.066.027c-.008.002-.016.008-.024.01a.348.348 0 01-.192 0c-.011-.002-.02-.008-.03-.012-.02-.008-.042-.014-.062-.025L.533 18.755a.376.376 0 01-.189-.326V2.974c0-.033.005-.066.014-.098.003-.012.01-.02.014-.032a.369.369 0 01.023-.058c.004-.013.015-.022.023-.033l.033-.045c.012-.01.025-.018.037-.027.014-.012.027-.024.041-.034H.53L5.043.05a.375.375 0 01.375 0L9.93 2.647h.002c.015.01.027.021.04.033l.038.027c.013.014.02.03.033.045.008.011.02.021.025.033.01.02.017.038.024.058.003.011.01.021.013.032.01.031.014.064.014.098v9.652l3.76-2.164V5.527c0-.033.004-.066.013-.098.003-.01.01-.02.013-.032a.487.487 0 01.024-.059c.007-.012.018-.02.025-.033.012-.015.021-.03.033-.043.012-.012.025-.02.037-.028.014-.01.026-.023.041-.032h.001l4.513-2.598a.375.375 0 01.375 0l4.513 2.598c.016.01.027.021.042.031.012.01.025.018.036.028.013.014.022.03.034.044.008.012.019.021.024.033.011.02.018.04.024.06.006.01.012.021.015.032zm-.74 5.032V6.179l-1.578.908-2.182 1.256v4.283zm-4.51 7.75v-4.287l-2.147 1.225-6.126 3.498v4.325zM1.093 3.624v14.588l8.273 4.761v-4.325l-4.322-2.445-.002-.003H5.04c-.014-.01-.025-.021-.04-.031-.011-.01-.024-.018-.035-.027l-.001-.002c-.013-.012-.021-.025-.031-.04-.01-.011-.021-.022-.028-.036h-.002c-.008-.014-.013-.031-.02-.047-.006-.016-.014-.027-.018-.043a.49.49 0 01-.008-.057c-.002-.014-.006-.027-.006-.041V5.789l-2.18-1.257zM5.23.81L1.47 2.974l3.76 2.164 3.758-2.164zm1.956 13.505l2.182-1.256V3.624l-1.58.91-2.182 1.255v9.435zm11.581-10.95l-3.76 2.163 3.76 2.163 3.759-2.164zm-.376 4.978L16.21 7.087 14.63 6.18v4.283l2.182 1.256 1.58.908zm-8.65 9.654l5.514-3.148 2.756-1.572-3.757-2.163-4.323 2.489-3.941 2.27z"/>
-<text class="name" x="108" y="130" text-anchor="middle">Symfony</text>
-<text class="name" x="212" y="130" text-anchor="middle">Laravel</text>
-<text class="caption" x="160" y="152" text-anchor="middle">dispatch, as usual</text>
-<text class="caption" x="440.0" y="44" text-anchor="middle">Redis · RabbitMQ · PostgreSQL · MySQL</text>
-<line class="track" x1="290" x2="590" y1="88" y2="88"/>
-<path class="head" d="M588,82 l10,6 l-10,6"/>
-<g transform="translate(290 74)">
-<g class="mail" style="animation-delay:0.00s"><rect x="-11" y="-8" width="22" height="16" rx="2"/><path d="M-11,-7 L0,1 L11,-7"/></g>
-<g class="mail" style="animation-delay:-1.00s"><rect x="-11" y="-8" width="22" height="16" rx="2"/><path d="M-11,-7 L0,1 L11,-7"/></g>
-<g class="mail" style="animation-delay:-2.00s"><rect x="-11" y="-8" width="22" height="16" rx="2"/><path d="M-11,-7 L0,1 L11,-7"/></g>
-<g class="mail" style="animation-delay:-3.00s"><rect x="-11" y="-8" width="22" height="16" rx="2"/><path d="M-11,-7 L0,1 L11,-7"/></g>
+<path class="ink" transform="translate(18 79.0) scale(2.0)" d="M24 12c0 6.628-5.372 12-12 12S0 18.628 0 12 5.372 0 12 0s12 5.372 12 12zm-6.753-7.561c-1.22.042-2.283.715-3.075 1.644-.878 1.02-1.461 2.229-1.881 3.461-.753-.614-1.332-1.414-2.539-1.761-.966-.297-2.015-.105-2.813.514-.41.319-.71.757-.861 1.254-.36 1.176.381 2.225.719 2.6l.737.79c.15.154.519.56.339 1.138-.193.631-.951 1.037-1.732.799-.348-.106-.848-.366-.734-.73.045-.15.152-.263.21-.391.052-.11.077-.194.095-.242.141-.465-.053-1.07-.551-1.223-.465-.143-.939-.03-1.125.566-.209.68.117 1.913 1.86 2.449 2.04.628 3.765-.484 4.009-1.932.153-.907-.255-1.582-1.006-2.447l-.612-.677c-.371-.37-.497-1.002-.114-1.485.324-.409.785-.584 1.539-.379 1.103.3 1.594 1.063 2.412 1.68-.338 1.11-.56 2.223-.759 3.222l-.123.746c-.585 3.07-1.033 4.757-2.194 5.726-.234.166-.57.416-1.073.434-.266.005-.352-.176-.355-.257-.006-.184.15-.271.255-.353.154-.083.39-.224.372-.674-.016-.532-.456-.994-1.094-.973-.477.017-1.203.465-1.176 1.286.028.85.819 1.485 2.012 1.444.638-.021 2.062-.281 3.464-1.949 1.633-1.911 2.09-4.101 2.434-5.706l.383-2.116c.213.024.441.042.69.048 2.032.044 3.049-1.01 3.064-1.776.01-.464-.304-.921-.744-.91-.386.009-.718.278-.806.654-.094.428.646.813.068 1.189-.41.266-1.146.452-2.184.3l.188-1.042c.386-1.976.859-4.407 2.661-4.467.132-.007.612.006.623.323.003.105-.022.134-.147.375-.115.155-.174.345-.168.537.017.504.4.836.957.816.743-.023.955-.748.945-1.119-.032-.874-.952-1.424-2.17-1.386z"/>
+<path class="laravel" transform="translate(90 79.0) scale(2.0)" d="M23.642 5.43a.364.364 0 01.014.1v5.149c0 .135-.073.26-.189.326l-4.323 2.49v4.934a.378.378 0 01-.188.326L9.93 23.949a.316.316 0 01-.066.027c-.008.002-.016.008-.024.01a.348.348 0 01-.192 0c-.011-.002-.02-.008-.03-.012-.02-.008-.042-.014-.062-.025L.533 18.755a.376.376 0 01-.189-.326V2.974c0-.033.005-.066.014-.098.003-.012.01-.02.014-.032a.369.369 0 01.023-.058c.004-.013.015-.022.023-.033l.033-.045c.012-.01.025-.018.037-.027.014-.012.027-.024.041-.034H.53L5.043.05a.375.375 0 01.375 0L9.93 2.647h.002c.015.01.027.021.04.033l.038.027c.013.014.02.03.033.045.008.011.02.021.025.033.01.02.017.038.024.058.003.011.01.021.013.032.01.031.014.064.014.098v9.652l3.76-2.164V5.527c0-.033.004-.066.013-.098.003-.01.01-.02.013-.032a.487.487 0 01.024-.059c.007-.012.018-.02.025-.033.012-.015.021-.03.033-.043.012-.012.025-.02.037-.028.014-.01.026-.023.041-.032h.001l4.513-2.598a.375.375 0 01.375 0l4.513 2.598c.016.01.027.021.042.031.012.01.025.018.036.028.013.014.022.03.034.044.008.012.019.021.024.033.011.02.018.04.024.06.006.01.012.021.015.032zm-.74 5.032V6.179l-1.578.908-2.182 1.256v4.283zm-4.51 7.75v-4.287l-2.147 1.225-6.126 3.498v4.325zM1.093 3.624v14.588l8.273 4.761v-4.325l-4.322-2.445-.002-.003H5.04c-.014-.01-.025-.021-.04-.031-.011-.01-.024-.018-.035-.027l-.001-.002c-.013-.012-.021-.025-.031-.04-.01-.011-.021-.022-.028-.036h-.002c-.008-.014-.013-.031-.02-.047-.006-.016-.014-.027-.018-.043a.49.49 0 01-.008-.057c-.002-.014-.006-.027-.006-.041V5.789l-2.18-1.257zM5.23.81L1.47 2.974l3.76 2.164 3.758-2.164zm1.956 13.505l2.182-1.256V3.624l-1.58.91-2.182 1.255v9.435zm11.581-10.95l-3.76 2.163 3.76 2.163 3.759-2.164zm-.376 4.978L16.21 7.087 14.63 6.18v4.283l2.182 1.256 1.58.908zm-8.65 9.654l5.514-3.148 2.756-1.572-3.757-2.163-4.323 2.489-3.941 2.27z"/>
+<text class="label" x="42" y="145.0" text-anchor="middle">Symfony</text>
+<text class="label" x="114" y="145.0" text-anchor="middle">Laravel</text>
+<text class="caption" x="78" y="165.0" text-anchor="middle">dispatch, as usual</text>
+<path class="track" d="M150,115.0 C172,115.0 160,74 188,74 H532"/>
+<path class="head" d="M530,68 l10,6 l-10,6"/>
+<text class="name php" x="756" y="64">PHP worker</text>
+<text class="caption" x="756" y="82">1 at a time</text>
+<text class="caption" x="948" y="82" text-anchor="end">handled</text>
+<text class="step label bad" style="animation-name:wait0" x="532" y="42" text-anchor="end">0 waiting</text>
+<text class="step label bad" style="animation-name:wait1" x="532" y="42" text-anchor="end">193 waiting</text>
+<text class="step label bad" style="animation-name:wait2" x="532" y="42" text-anchor="end">386 waiting</text>
+<text class="step label bad" style="animation-name:wait3" x="532" y="42" text-anchor="end">579 waiting</text>
+<text class="step label bad" style="animation-name:wait4" x="532" y="42" text-anchor="end">773 waiting</text>
+<text class="step label bad" style="animation-name:wait5" x="532" y="42" text-anchor="end">966 waiting</text>
+<text class="step label bad" style="animation-name:wait6" x="532" y="42" text-anchor="end">1,159 waiting</text>
+<text class="step label bad" style="animation-name:wait7" x="532" y="42" text-anchor="end">1,353 waiting</text>
+<text class="step label bad" style="animation-name:wait8" x="532" y="42" text-anchor="end">1,546 waiting</text>
+<text class="step label bad" style="animation-name:wait9" x="532" y="42" text-anchor="end">1,739 waiting</text>
+<text class="step label bad" style="animation-name:wait10" x="532" y="42" text-anchor="end">1,933 waiting</text>
+<text class="step label bad" style="animation-name:wait11" x="532" y="42" text-anchor="end">2,126 waiting</text>
+<text class="step label bad" style="animation-name:wait12" x="532" y="42" text-anchor="end">2,319 waiting</text>
+<text class="step label bad" style="animation-name:wait13" x="532" y="42" text-anchor="end">2,513 waiting</text>
+<text class="step label bad" style="animation-name:wait14" x="532" y="42" text-anchor="end">2,706 waiting</text>
+<text class="step label bad" style="animation-name:wait15" x="532" y="42" text-anchor="end">2,899 waiting</text>
+<text class="step label bad" style="animation-name:wait16" x="532" y="42" text-anchor="end">3,093 waiting</text>
+<text class="step label bad" style="animation-name:wait17" x="532" y="42" text-anchor="end">3,286 waiting</text>
+<text class="step label bad" style="animation-name:wait18" x="532" y="42" text-anchor="end">3,479 waiting</text>
+<text class="step label bad" style="animation-name:wait19" x="532" y="42" text-anchor="end">3,673 waiting</text>
+<text class="step label bad" style="animation-name:wait20" x="532" y="42" text-anchor="end">3,866 waiting</text>
+<text class="step label bad" style="animation-name:wait21" x="532" y="42" text-anchor="end">4,059 waiting</text>
+<text class="step label bad" style="animation-name:wait22" x="532" y="42" text-anchor="end">4,253 waiting</text>
+<text class="step label bad" style="animation-name:wait23" x="532" y="42" text-anchor="end">4,446 waiting</text>
+<text class="step label bad" style="animation-name:wait24" x="532" y="42" text-anchor="end">4,639 waiting</text>
+<text class="step label bad" style="animation-name:wait25" x="532" y="42" text-anchor="end">4,833 waiting</text>
+<text class="step label bad" style="animation-name:wait26" x="532" y="42" text-anchor="end">5,026 waiting</text>
+<text class="step label bad" style="animation-name:wait27" x="532" y="42" text-anchor="end">5,219 waiting</text>
+<text class="step label bad" style="animation-name:wait28" x="532" y="42" text-anchor="end">5,413 waiting</text>
+<text class="step last label bad" style="animation-name:wait29" x="532" y="42" text-anchor="end">5,606 waiting</text>
+<g class="paper step last" style="animation-name:pile0"><rect x="503" y="54" width="22" height="16" rx="2"/><path d="M503,55 L514,63 L525,55"/></g>
+<g class="paper step last" style="animation-name:pile1"><rect x="479" y="54" width="22" height="16" rx="2"/><path d="M479,55 L490,63 L501,55"/></g>
+<g class="paper step last" style="animation-name:pile2"><rect x="455" y="54" width="22" height="16" rx="2"/><path d="M455,55 L466,63 L477,55"/></g>
+<g class="paper step last" style="animation-name:pile3"><rect x="431" y="54" width="22" height="16" rx="2"/><path d="M431,55 L442,63 L453,55"/></g>
+<g class="paper step last" style="animation-name:pile4"><rect x="407" y="54" width="22" height="16" rx="2"/><path d="M407,55 L418,63 L429,55"/></g>
+<g class="paper step last" style="animation-name:pile5"><rect x="383" y="54" width="22" height="16" rx="2"/><path d="M383,55 L394,63 L405,55"/></g>
+<g class="paper step last" style="animation-name:pile6"><rect x="359" y="54" width="22" height="16" rx="2"/><path d="M359,55 L370,63 L381,55"/></g>
+<g class="paper step last" style="animation-name:pile7"><rect x="335" y="54" width="22" height="16" rx="2"/><path d="M335,55 L346,63 L357,55"/></g>
+<g class="paper step last" style="animation-name:pile8"><rect x="311" y="54" width="22" height="16" rx="2"/><path d="M311,55 L322,63 L333,55"/></g>
+<g class="paper step last" style="animation-name:pile9"><rect x="287" y="54" width="22" height="16" rx="2"/><path d="M287,55 L298,63 L309,55"/></g>
+<g class="paper step last" style="animation-name:pile10"><rect x="263" y="54" width="22" height="16" rx="2"/><path d="M263,55 L274,63 L285,55"/></g>
+<g class="paper step last" style="animation-name:pile11"><rect x="239" y="54" width="22" height="16" rx="2"/><path d="M239,55 L250,63 L261,55"/></g>
+<g class="paper step last" style="animation-name:pile12"><rect x="215" y="54" width="22" height="16" rx="2"/><path d="M215,55 L226,63 L237,55"/></g>
+<g class="paper step last" style="animation-name:pile13"><rect x="191" y="54" width="22" height="16" rx="2"/><path d="M191,55 L202,63 L213,55"/></g>
+<g transform="translate(652 60)"><g class="sway">
+<rect class="skin" x="-20" y="4" width="9" height="16" rx="3"/>
+<rect class="skin" x="-4" y="4" width="9" height="16" rx="3"/>
+<rect class="skin" x="12" y="4" width="9" height="16" rx="3"/>
+<ellipse class="skin" rx="26" ry="17"/><circle class="skin" cx="24" cy="-8" r="13"/>
+<ellipse class="ear" cx="18" cy="-8" rx="7" ry="10"/><circle class="pupil" cx="28" cy="-11" r="2"/>
+<path class="trunk" d="M35,-4 q10,6 6,18 q-1,4 3,4"/><path class="tail" d="M-26,-4 q-6,2 -6,8"/>
+<g class="paper"><rect x="35" y="14" width="22" height="16" rx="2"/><path d="M35,15 L46,23 L57,15"/></g>
+</g></g>
+<text class="step count bad" style="animation-name:php0" x="948" y="64" text-anchor="end">0</text>
+<text class="step count bad" style="animation-name:php1" x="948" y="64" text-anchor="end">6</text>
+<text class="step count bad" style="animation-name:php2" x="948" y="64" text-anchor="end">13</text>
+<text class="step count bad" style="animation-name:php3" x="948" y="64" text-anchor="end">20</text>
+<text class="step count bad" style="animation-name:php4" x="948" y="64" text-anchor="end">26</text>
+<text class="step count bad" style="animation-name:php5" x="948" y="64" text-anchor="end">33</text>
+<text class="step count bad" style="animation-name:php6" x="948" y="64" text-anchor="end">40</text>
+<text class="step count bad" style="animation-name:php7" x="948" y="64" text-anchor="end">46</text>
+<text class="step count bad" style="animation-name:php8" x="948" y="64" text-anchor="end">53</text>
+<text class="step count bad" style="animation-name:php9" x="948" y="64" text-anchor="end">60</text>
+<text class="step count bad" style="animation-name:php10" x="948" y="64" text-anchor="end">66</text>
+<text class="step count bad" style="animation-name:php11" x="948" y="64" text-anchor="end">73</text>
+<text class="step count bad" style="animation-name:php12" x="948" y="64" text-anchor="end">80</text>
+<text class="step count bad" style="animation-name:php13" x="948" y="64" text-anchor="end">86</text>
+<text class="step count bad" style="animation-name:php14" x="948" y="64" text-anchor="end">93</text>
+<text class="step count bad" style="animation-name:php15" x="948" y="64" text-anchor="end">100</text>
+<text class="step count bad" style="animation-name:php16" x="948" y="64" text-anchor="end">106</text>
+<text class="step count bad" style="animation-name:php17" x="948" y="64" text-anchor="end">113</text>
+<text class="step count bad" style="animation-name:php18" x="948" y="64" text-anchor="end">120</text>
+<text class="step count bad" style="animation-name:php19" x="948" y="64" text-anchor="end">126</text>
+<text class="step count bad" style="animation-name:php20" x="948" y="64" text-anchor="end">133</text>
+<text class="step count bad" style="animation-name:php21" x="948" y="64" text-anchor="end">140</text>
+<text class="step count bad" style="animation-name:php22" x="948" y="64" text-anchor="end">146</text>
+<text class="step count bad" style="animation-name:php23" x="948" y="64" text-anchor="end">153</text>
+<text class="step count bad" style="animation-name:php24" x="948" y="64" text-anchor="end">160</text>
+<text class="step count bad" style="animation-name:php25" x="948" y="64" text-anchor="end">166</text>
+<text class="step count bad" style="animation-name:php26" x="948" y="64" text-anchor="end">173</text>
+<text class="step count bad" style="animation-name:php27" x="948" y="64" text-anchor="end">180</text>
+<text class="step count bad" style="animation-name:php28" x="948" y="64" text-anchor="end">186</text>
+<text class="step last count bad" style="animation-name:php29" x="948" y="64" text-anchor="end">193</text>
+<path class="track" d="M150,115.0 C172,115.0 160,164 188,164 H532"/>
+<path class="head" d="M530,158 l10,6 l-10,6"/>
+<text class="name rust" x="756" y="154">crab-worker</text>
+<text class="caption" x="756" y="172">64 at a time</text>
+<text class="caption" x="948" y="172" text-anchor="end">handled</text>
+<text class="label good" x="532" y="132" text-anchor="end">0 waiting</text>
+<g transform="translate(188 0)">
+<g class="paper mail" style="animation-delay:-0.0s"><rect x="-11" y="144" width="22" height="16" rx="2"/><path d="M-11,145 L0,153 L11,145"/></g>
+<g class="paper mail" style="animation-delay:-0.3s"><rect x="-11" y="144" width="22" height="16" rx="2"/><path d="M-11,145 L0,153 L11,145"/></g>
+<g class="paper mail" style="animation-delay:-0.6s"><rect x="-11" y="144" width="22" height="16" rx="2"/><path d="M-11,145 L0,153 L11,145"/></g>
+<g class="paper mail" style="animation-delay:-0.9s"><rect x="-11" y="144" width="22" height="16" rx="2"/><path d="M-11,145 L0,153 L11,145"/></g>
+<g class="paper mail" style="animation-delay:-1.2s"><rect x="-11" y="144" width="22" height="16" rx="2"/><path d="M-11,145 L0,153 L11,145"/></g>
 </g>
-<g transform="translate(790 56) scale(0.8)">
+<g transform="translate(668 146) scale(0.62)">
 <g class="bolt" style="animation-delay:-0.00s;animation-duration:2.4s"><path class="glow" d="M-64.0,-30.0 L-85.0,-39.1 L-103.1,-24.7 L-115.3,-41.3 L-140.3,-28.0 L-154.3,-42.1 L-171.9,-30.0 L-190.0,-40.5"/><path class="arc" d="M-64.0,-30.0 L-85.0,-39.1 L-103.1,-24.7 L-115.3,-41.3 L-140.3,-28.0 L-154.3,-42.1 L-171.9,-30.0 L-190.0,-40.5"/><path class="core" d="M-64.0,-30.0 L-85.0,-39.1 L-103.1,-24.7 L-115.3,-41.3 L-140.3,-28.0 L-154.3,-42.1 L-171.9,-30.0 L-190.0,-40.5"/></g>
 <g class="bolt" style="animation-delay:-0.70s;animation-duration:2.4s"><path class="glow" d="M-64.0,-6.0 L-83.0,-12.1 L-111.7,-2.2 L-129.6,-13.6 L-159.6,-3.1 L-179.0,-12.3 L-196.4,-4.5 L-225.0,-9.5"/><path class="arc" d="M-64.0,-6.0 L-83.0,-12.1 L-111.7,-2.2 L-129.6,-13.6 L-159.6,-3.1 L-179.0,-12.3 L-196.4,-4.5 L-225.0,-9.5"/><path class="core" d="M-64.0,-6.0 L-83.0,-12.1 L-111.7,-2.2 L-129.6,-13.6 L-159.6,-3.1 L-179.0,-12.3 L-196.4,-4.5 L-225.0,-9.5"/></g>
 <g class="bolt" style="animation-delay:-1.40s;animation-duration:2.4s"><path class="glow" d="M-64.0,18.0 L-84.5,13.8 L-92.9,28.9 L-111.2,14.7 L-131.4,26.1 L-150.2,15.2 L-167.1,27.0 L-180.0,21.5"/><path class="arc" d="M-64.0,18.0 L-84.5,13.8 L-92.9,28.9 L-111.2,14.7 L-131.4,26.1 L-150.2,15.2 L-167.1,27.0 L-180.0,21.5"/><path class="core" d="M-64.0,18.0 L-84.5,13.8 L-92.9,28.9 L-111.2,14.7 L-131.4,26.1 L-150.2,15.2 L-167.1,27.0 L-180.0,21.5"/></g>
@@ -97,6 +198,36 @@
 <circle class="spark" cx="12" cy="-13" r="1.8"/><circle class="spark" cx="40" cy="-12" r="1.8"/>
 <path class="smile" d="M14,15 C22,22 34,21 40,13"/>
 </g></g></g>
-<text class="name strong" x="790" y="130" text-anchor="middle">crab-worker</text>
-<text class="caption" x="790" y="152" text-anchor="middle">handles them, in Rust</text>
+<text class="step count good" style="animation-name:rust0" x="948" y="154" text-anchor="end">0</text>
+<text class="step count good" style="animation-name:rust1" x="948" y="154" text-anchor="end">170</text>
+<text class="step count good" style="animation-name:rust2" x="948" y="154" text-anchor="end">370</text>
+<text class="step count good" style="animation-name:rust3" x="948" y="154" text-anchor="end">570</text>
+<text class="step count good" style="animation-name:rust4" x="948" y="154" text-anchor="end">770</text>
+<text class="step count good" style="animation-name:rust5" x="948" y="154" text-anchor="end">969</text>
+<text class="step count good" style="animation-name:rust6" x="948" y="154" text-anchor="end">1,170</text>
+<text class="step count good" style="animation-name:rust7" x="948" y="154" text-anchor="end">1,370</text>
+<text class="step count good" style="animation-name:rust8" x="948" y="154" text-anchor="end">1,570</text>
+<text class="step count good" style="animation-name:rust9" x="948" y="154" text-anchor="end">1,770</text>
+<text class="step count good" style="animation-name:rust10" x="948" y="154" text-anchor="end">1,970</text>
+<text class="step count good" style="animation-name:rust11" x="948" y="154" text-anchor="end">2,170</text>
+<text class="step count good" style="animation-name:rust12" x="948" y="154" text-anchor="end">2,370</text>
+<text class="step count good" style="animation-name:rust13" x="948" y="154" text-anchor="end">2,570</text>
+<text class="step count good" style="animation-name:rust14" x="948" y="154" text-anchor="end">2,770</text>
+<text class="step count good" style="animation-name:rust15" x="948" y="154" text-anchor="end">2,970</text>
+<text class="step count good" style="animation-name:rust16" x="948" y="154" text-anchor="end">3,170</text>
+<text class="step count good" style="animation-name:rust17" x="948" y="154" text-anchor="end">3,370</text>
+<text class="step count good" style="animation-name:rust18" x="948" y="154" text-anchor="end">3,570</text>
+<text class="step count good" style="animation-name:rust19" x="948" y="154" text-anchor="end">3,770</text>
+<text class="step count good" style="animation-name:rust20" x="948" y="154" text-anchor="end">3,970</text>
+<text class="step count good" style="animation-name:rust21" x="948" y="154" text-anchor="end">4,170</text>
+<text class="step count good" style="animation-name:rust22" x="948" y="154" text-anchor="end">4,370</text>
+<text class="step count good" style="animation-name:rust23" x="948" y="154" text-anchor="end">4,570</text>
+<text class="step count good" style="animation-name:rust24" x="948" y="154" text-anchor="end">4,770</text>
+<text class="step count good" style="animation-name:rust25" x="948" y="154" text-anchor="end">4,970</text>
+<text class="step count good" style="animation-name:rust26" x="948" y="154" text-anchor="end">5,170</text>
+<text class="step count good" style="animation-name:rust27" x="948" y="154" text-anchor="end">5,370</text>
+<text class="step count good" style="animation-name:rust28" x="948" y="154" text-anchor="end">5,570</text>
+<text class="step last count good" style="animation-name:rust29" x="948" y="154" text-anchor="end">5,770</text>
+<text class="caption" x="188" y="119.0">Redis · RabbitMQ · PostgreSQL · MySQL</text>
+<text class="small" x="18" y="204">One minute, sped up: 100 messages per second, each waiting 300 ms on an API. Computed, not measured: PHP needs about 30 workers to keep up.</text>
 </svg>

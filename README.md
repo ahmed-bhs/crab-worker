@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/banner.svg" alt="Symfony and Laravel dispatch onto one queue; crab-worker handles the messages in Rust" width="100%"></p>
+<p align="center"><img src="docs/banner.svg" alt="Symfony and Laravel dispatch as usual. Under the same load, the queue of one PHP worker grows to thousands of messages while crab-worker keeps its own empty" width="100%"></p>
 
 <h1 align="center">crab-worker</h1>
 
@@ -14,8 +14,6 @@ PHP keeps dispatching. Rust handles the messages that hurt: many at once, in a f
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 
 </p>
-
-<p align="center"><img src="docs/php-vs-rust.svg" alt="Under the same load, the PHP worker falls behind while the Rust worker keeps the queue empty" width="100%"></p>
 
 <h3 align="center">Measured</h3>
 
