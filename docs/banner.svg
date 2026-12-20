@@ -11,8 +11,8 @@
     .ink { fill: #1f2328; } .laravel { fill: #ff2d20; }
     .track { fill: none; stroke: #d0d7de; stroke-width: 2; stroke-dasharray: 2 6; stroke-linecap: round; }
     .head { fill: none; stroke: #d0d7de; stroke-width: 2; stroke-linejoin: round; }
-    .paper rect, .held rect { fill: #fff; stroke: #6a63c4; stroke-width: 1.6; }
-    .paper path, .held path { fill: none; stroke: #6a63c4; stroke-width: 1.6; stroke-linejoin: round; }
+    .paper rect { fill: #fff; stroke: #6a63c4; stroke-width: 1.6; }
+    .paper path { fill: none; stroke: #6a63c4; stroke-width: 1.6; stroke-linejoin: round; }
     .skin { fill: #777bb4; } .ear { fill: #5b5f97; }
     .trunk { fill: none; stroke: #777bb4; stroke-width: 7; stroke-linecap: round; }
     .tail { fill: none; stroke: #777bb4; stroke-width: 2; stroke-linecap: round; }
@@ -32,8 +32,8 @@
       .php { fill: #8f88e6; } .rust { fill: #e0603f; }
       .bad { fill: #db61a2; } .good { fill: #3fb950; }
       .track, .head { stroke: #30363d; }
-      .paper rect, .held rect { fill: #0d1117; stroke: #8f88e6; }
-      .paper path, .held path { stroke: #8f88e6; }
+      .paper rect { fill: #0d1117; stroke: #8f88e6; }
+      .paper path { stroke: #8f88e6; }
       .skin { fill: #8c90c8; } .ear { fill: #6d71aa; } .trunk, .tail { stroke: #8c90c8; }
     }
     .bolt path { fill: none; stroke-linejoin: round; stroke-linecap: round; }
@@ -131,9 +131,6 @@
 <ellipse class="skin" rx="26" ry="17"/><circle class="skin" cx="24" cy="-8" r="13"/>
 <ellipse class="ear" cx="18" cy="-8" rx="7" ry="10"/><circle class="pupil" cx="28" cy="-11" r="2"/>
 <path class="trunk" d="M35,-4 q10,6 6,18 q-1,4 3,4"/><path class="tail" d="M-26,-4 q-6,2 -6,8"/>
-<g transform="translate(46 21) scale(0.625)">
-<g class="paper"><rect x="-11" y="-8" width="22" height="16" rx="2"/><path d="M-11,-7 L0,1 L11,-7"/></g>
-</g>
 </g></g>
 <text class="step count bad" style="animation-name:php0" x="948" y="64" text-anchor="end">0</text>
 <text class="step count bad" style="animation-name:php1" x="948" y="64" text-anchor="end">6</text>
@@ -189,7 +186,6 @@
 <path class="arm" d="M38,2 L62,-14"/><path class="arm" d="M-38,2 L-60,4"/>
 <path class="claw" d="M58,-12 C58,-34 78,-44 96,-36 L80,-24 L100,-20 C94,-4 70,2 58,-12 Z"/>
 <path class="claw" d="M-56,2 C-62,-16 -82,-22 -96,-12 L-82,-4 L-98,4 C-88,18 -66,16 -56,2 Z"/>
-<g class="held" transform="translate(104 -30) rotate(-8) scale(2.174)"><rect x="-11" y="-8" width="22" height="16" rx="2"/><path d="M-11,-7 L0,1 L11,-7"/></g>
 <path class="shell" d="M-50,8 C-50,-26 -26,-38 0,-38 C26,-38 50,-26 50,8 C50,30 26,38 0,38 C-26,38 -50,30 -50,8 Z"/>
 <path class="shine" d="M-34,-14 C-26,-27 -12,-31 0,-31"/>
 <path class="mark" d="M-18,10 L-28,24 L-19,23 L-24,34 L-9,18 L-18,19 L-12,10 Z"/>

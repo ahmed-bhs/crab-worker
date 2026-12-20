@@ -1,4 +1,4 @@
-"""The crab that runs away with the messages, for docs/banner.svg: an original drawing.
+"""The running crab, for docs/banner.svg: an original drawing.
 
 Racing goggles and a lightning trail.
 """
@@ -49,10 +49,6 @@ def runner(x, y, scale):
         '<path class="arm" d="M38,2 L62,-14"/><path class="arm" d="M-38,2 L-60,4"/>',
         '<path class="claw" d="M58,-12 C58,-34 78,-44 96,-36 L80,-24 L100,-20 C94,-4 70,2 58,-12 Z"/>',
         '<path class="claw" d="M-56,2 C-62,-16 -82,-22 -96,-12 L-82,-4 L-98,4 C-88,18 -66,16 -56,2 Z"/>',
-        # The message it took off the queue, drawn like those on the belt whatever the scale
-        f'<g class="held" transform="translate(104 -30) rotate(-8) scale({1 / scale:.3f})">'
-        '<rect x="-11" y="-8" width="22" height="16" rx="2"/>'
-        '<path d="M-11,-7 L0,1 L11,-7"/></g>',
         *face(),
         "</g></g></g>",
     ]

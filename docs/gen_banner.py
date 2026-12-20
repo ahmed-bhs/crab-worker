@@ -76,16 +76,13 @@ def counter(name, count, x, y, css, suffix=""):
 
 
 def elephant(x, y, scale):
-    """An original little elephant, carrying one message at a time."""
+    """An original little elephant."""
     return [
         f'<g transform="translate({x} {y}) scale({scale})"><g class="sway">',
         *(f'<rect class="skin" x="{left}" y="4" width="9" height="16" rx="3"/>' for left in (-20, -4, 12)),
         '<ellipse class="skin" rx="26" ry="17"/><circle class="skin" cx="24" cy="-8" r="13"/>',
         '<ellipse class="ear" cx="18" cy="-8" rx="7" ry="10"/><circle class="pupil" cx="28" cy="-11" r="2"/>',
         '<path class="trunk" d="M35,-4 q10,6 6,18 q-1,4 3,4"/><path class="tail" d="M-26,-4 q-6,2 -6,8"/>',
-        f'<g transform="translate(46 21) scale({1 / scale:.3f})">',
-        envelope(0, 0, 'class="paper"'),
-        "</g>",
         "</g></g>",
     ]
 
@@ -153,8 +150,8 @@ def main():
     .ink {{ fill: #1f2328; }} .laravel {{ fill: #ff2d20; }}
     .track {{ fill: none; stroke: #d0d7de; stroke-width: 2; stroke-dasharray: 2 6; stroke-linecap: round; }}
     .head {{ fill: none; stroke: #d0d7de; stroke-width: 2; stroke-linejoin: round; }}
-    .paper rect, .held rect {{ fill: #fff; stroke: #6a63c4; stroke-width: 1.6; }}
-    .paper path, .held path {{ fill: none; stroke: #6a63c4; stroke-width: 1.6; stroke-linejoin: round; }}
+    .paper rect {{ fill: #fff; stroke: #6a63c4; stroke-width: 1.6; }}
+    .paper path {{ fill: none; stroke: #6a63c4; stroke-width: 1.6; stroke-linejoin: round; }}
     .skin {{ fill: #777bb4; }} .ear {{ fill: #5b5f97; }}
     .trunk {{ fill: none; stroke: #777bb4; stroke-width: 7; stroke-linecap: round; }}
     .tail {{ fill: none; stroke: #777bb4; stroke-width: 2; stroke-linecap: round; }}
@@ -174,8 +171,8 @@ def main():
       .php {{ fill: #8f88e6; }} .rust {{ fill: #e0603f; }}
       .bad {{ fill: #db61a2; }} .good {{ fill: #3fb950; }}
       .track, .head {{ stroke: #30363d; }}
-      .paper rect, .held rect {{ fill: #0d1117; stroke: #8f88e6; }}
-      .paper path, .held path {{ stroke: #8f88e6; }}
+      .paper rect {{ fill: #0d1117; stroke: #8f88e6; }}
+      .paper path {{ stroke: #8f88e6; }}
       .skin {{ fill: #8c90c8; }} .ear {{ fill: #6d71aa; }} .trunk, .tail {{ stroke: #8c90c8; }}
     }}{STYLE}{crab.STYLE}
     @media (prefers-reduced-motion: reduce) {{
