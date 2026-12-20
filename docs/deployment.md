@@ -42,7 +42,7 @@ To move to another version of crab-worker, change its tag on your machine, test,
 `Cargo.toml` and `Cargo.lock`:
 
 ```bash
-cargo add crab-worker --git https://github.com/ahmed-bhs/crab-worker --tag v0.1.0-beta.3
+cargo add crab-worker --git https://github.com/ahmed-bhs/crab-worker --tag v0.1.0-beta.4
 make test
 ```
 

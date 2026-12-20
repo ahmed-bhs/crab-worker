@@ -40,8 +40,8 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 
 ```bash
 mkdir worker && cd worker
-curl -sSfL https://github.com/ahmed-bhs/crab-worker/archive/v0.1.0-beta.3.tar.gz | tar xz --strip-components=2 crab-worker-0.1.0-beta.3/template
-cargo add crab-worker --git https://github.com/ahmed-bhs/crab-worker --tag v0.1.0-beta.3
+curl -sSfL https://github.com/ahmed-bhs/crab-worker/archive/v0.1.0-beta.4.tar.gz | tar xz --strip-components=2 crab-worker-0.1.0-beta.4/template
+cargo add crab-worker --git https://github.com/ahmed-bhs/crab-worker --tag v0.1.0-beta.4
 make test      # no broker needed
 ```
 
@@ -49,7 +49,7 @@ Commit `worker/` with the rest of your project, `Cargo.lock` included: everyone,
 builds the same versions. The `crab-worker` command (`check`, `stats`, `peek`) is a separate tool, for your machine:
 
 ```bash
-cargo install --locked --all-features --git https://github.com/ahmed-bhs/crab-worker --tag v0.1.0-beta.3 crab-worker
+cargo install --locked --all-features --git https://github.com/ahmed-bhs/crab-worker --tag v0.1.0-beta.4 crab-worker
 ```
 
 **3. Point both sides at the same queue**, in the PHP app's `.env`, with one of:
