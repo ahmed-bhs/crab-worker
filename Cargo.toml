@@ -12,9 +12,11 @@ keywords = ["symfony", "laravel", "messenger", "queue", "worker"]
 categories = ["asynchronous", "network-programming"]
 
 [features]
-default = ["postgres", "amqp", "redis", "cli"]
+default = ["postgres", "amqp", "redis", "cli", "dotenv"]
 # The `crab-worker` command: stats, peek, send.
 cli = ["dep:tracing-subscriber"]
+# crab_worker::env::load: read the PHP app's .env files.
+dotenv = ["dep:dotenvy"]
 postgres = ["dep:sqlx", "sqlx/postgres", "sqlx/any", "dep:uuid"]
 # Symfony's database on MariaDB or MySQL, for handlers: crab_worker::database::mysql().
 mysql = ["dep:sqlx", "sqlx/mysql", "sqlx/any", "dep:uuid"]
@@ -36,6 +38,8 @@ lapin = { version = "2", optional = true }
 uuid = { version = "1", features = ["v4"], optional = true }
 futures-util = { version = "0.3", default-features = false, optional = true }
 redis = { version = "0.27", features = ["tokio-comp", "streams", "connection-manager", "script"], optional = true }
+dotenvy = { version = "0.15", optional = true }
+serde_ignored = "0.1"
 
 [dev-dependencies]
 tokio = { version = "1", features = ["full"] }
@@ -43,7 +47,7 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
 [[bin]]
 name = "crab-worker"
-required-features = ["postgres", "amqp", "redis", "cli"]
+required-features = ["postgres", "amqp", "redis", "cli", "dotenv"]
 
 [[example]]
 name = "worker"

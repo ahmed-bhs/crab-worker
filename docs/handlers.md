@@ -115,7 +115,7 @@ Consumer::new(transport)
 | `sqlx`                       | Re-exported, to write queries with the same version              |
 | `Consumer::fallback`         | Handle raw envelopes of unknown classes                          |
 | `Consumer::concurrency`      | How many messages run at once                                    |
-| `Consumer::retry_policy`     | Retries and delays, Symfony's by default                         |
+| `Consumer::retry_policy`     | Retries and delays: `RetryPolicy::from_env()` shares Symfony's   |
 | `testing::MemoryTransport`   | Run the worker in tests, no broker                               |
 | `testing::envelope`          | Build an envelope as Symfony would send it                       |
 | `crab-worker` command     | Look at the queue without consuming it                           |
@@ -241,4 +241,5 @@ connection sees (see `template/tests/order_placed.rs`). They are `#[ignore]`d by
 ```bash
 make test       # no database needed
 make test-db    # also the database tests, with DATABASE_URL from Symfony's .env
+make fixtures   # save real messages: tests/contract.rs checks the structs still read them
 ```

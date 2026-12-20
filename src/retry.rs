@@ -64,6 +64,67 @@ impl RetryPolicy {
     }
 }
 
+/// Variables shared with Symfony's `retry_strategy`, in Symfony's units.
+pub const MAX_RETRIES_ENV: &str = "CRAB_WORKER_MAX_RETRIES";
+pub const RETRY_DELAY_ENV: &str = "CRAB_WORKER_RETRY_DELAY";
+pub const RETRY_MULTIPLIER_ENV: &str = "CRAB_WORKER_RETRY_MULTIPLIER";
+pub const RETRY_MAX_DELAY_ENV: &str = "CRAB_WORKER_RETRY_MAX_DELAY";
+
+impl RetryPolicy {
+    /// The policy of Symfony's `retry_strategy`, from the variables both sides read; Symfony's
+    /// defaults for those not set:
+    ///
+    /// ```yaml
+    /// # config/packages/messenger.yaml
+    /// retry_strategy:
+    ///     max_retries: '%env(int:CRAB_WORKER_MAX_RETRIES)%'          # 3
+    ///     delay: '%env(int:CRAB_WORKER_RETRY_DELAY)%'                # 1000 (ms)
+    ///     multiplier: '%env(float:CRAB_WORKER_RETRY_MULTIPLIER)%'    # 2
+    ///     max_delay: '%env(int:CRAB_WORKER_RETRY_MAX_DELAY)%'        # 0 (ms): no limit
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// [`crate::Error::Config`] if a variable is not a number.
+    pub fn from_env() -> crate::Result<Self> {
+        Self::from_vars(|name| std::env::var(name).ok())
+    }
+
+    /// Like [`from_env`](Self::from_env), with the variables from `env`.
+    ///
+    /// # Errors
+    ///
+    /// [`crate::Error::Config`] if a variable is not a number.
+    pub fn from_vars(env: impl Fn(&str) -> Option<String>) -> crate::Result<Self> {
+        fn number<T: std::str::FromStr>(env: &impl Fn(&str) -> Option<String>, name: &str) -> crate::Result<Option<T>> {
+            env(name)
+                .filter(|value| !value.is_empty())
+                .map(|value| {
+                    value
+                        .trim()
+                        .parse()
+                        .map_err(|_| crate::Error::Config(format!("{name} is `{value}`, which is not a number")))
+                })
+                .transpose()
+        }
+
+        let mut policy = Self::default();
+        if let Some(max_retries) = number(&env, MAX_RETRIES_ENV)? {
+            policy.max_retries = max_retries;
+        }
+        if let Some(milliseconds) = number(&env, RETRY_DELAY_ENV)? {
+            policy.delay = Duration::from_millis(milliseconds);
+        }
+        if let Some(multiplier) = number(&env, RETRY_MULTIPLIER_ENV)? {
+            policy.multiplier = multiplier;
+        }
+        if let Some(milliseconds) = number::<u64>(&env, RETRY_MAX_DELAY_ENV)? {
+            policy.max_delay = (milliseconds > 0).then(|| Duration::from_millis(milliseconds));
+        }
+        Ok(policy)
+    }
+}
+
 impl RetryPolicy {
     /// This policy, with what the message's own headers change: [`MAX_RETRIES_HEADER`] and
     /// [`BACKOFF_HEADER`].
@@ -122,5 +183,24 @@ mod tests {
         assert_eq!(policy.delay_for(1), Duration::from_secs(1));
         assert_eq!(policy.delay_for(3), Duration::from_secs(10));
         assert_eq!(policy.delay_for(4), Duration::from_secs(10));
+    }
+
+    #[test]
+    fn reads_symfonys_retry_strategy_from_the_shared_variables() {
+        let vars = [
+            (MAX_RETRIES_ENV, "5"),
+            (RETRY_DELAY_ENV, "500"),
+            (RETRY_MULTIPLIER_ENV, "3"),
+            (RETRY_MAX_DELAY_ENV, "0"),
+        ];
+        let env = |name: &str| vars.iter().find(|(k, _)| *k == name).map(|(_, v)| (*v).to_owned());
+
+        let policy = RetryPolicy::from_vars(env).unwrap();
+
+        assert_eq!(policy.max_retries, 5);
+        assert_eq!(policy.delay_for(2), Duration::from_millis(1500));
+        assert_eq!(policy.max_delay, None);
+        assert_eq!(RetryPolicy::from_vars(|_| None).unwrap(), RetryPolicy::default());
+        assert!(RetryPolicy::from_vars(|_| Some("three".into())).is_err());
     }
 }

@@ -206,3 +206,64 @@ impl Transport for MemoryTransport {
         Ok(())
     }
 }
+/// Properties every Laravel job has (the `Queueable` trait), which a Rust struct need not list.
+const LARAVEL_QUEUEABLE: &[&str] = &[
+    "job",
+    "connection",
+    "queue",
+    "messageGroup",
+    "deduplicator",
+    "delay",
+    "afterCommit",
+    "middleware",
+    "chained",
+    "chainConnection",
+    "chainQueue",
+    "chainCatchCallbacks",
+];
+
+/// A contract test: decodes a message as PHP sent it into `T`, and fails if a field does not
+/// decode, or if PHP sends a field that `T` ignores.
+///
+/// Save real messages with `crab-worker peek --save tests/fixtures`, then:
+///
+/// ```
+/// # use serde::Deserialize;
+/// #[derive(Deserialize)]
+/// struct Sum { a: i64, b: i64 }
+///
+/// // let json = include_str!("fixtures/App.Message.Sum.json");
+/// let json = r#"{"a": 1, "b": 2}"#;
+/// let sum: Sum = crab_worker::testing::assert_decodes(json);
+/// ```
+///
+/// When a PHP class changes, save the messages again: the test says what the Rust side misses.
+///
+/// # Panics
+///
+/// When the JSON does not decode into `T`, or has fields `T` does not read (a Laravel job's
+/// `Queueable` properties excepted).
+#[track_caller]
+#[must_use]
+pub fn assert_decodes<T: serde::de::DeserializeOwned>(json: &str) -> T {
+    let type_name = std::any::type_name::<T>();
+    let mut deserializer = serde_json::Deserializer::from_str(json);
+    let mut ignored = Vec::new();
+    let decoded = serde_ignored::deserialize(&mut deserializer, |path| {
+        let path = path.to_string();
+        if !LARAVEL_QUEUEABLE.contains(&path.as_str()) {
+            ignored.push(path);
+        }
+    });
+    let value = match decoded {
+        Ok(value) => value,
+        Err(error) => panic!("PHP's message does not decode into {type_name}: {error}"),
+    };
+    assert!(
+        ignored.is_empty(),
+        "PHP sends fields that {type_name} ignores: {}. Add them to the struct, or remove them from \
+         the PHP class",
+        ignored.join(", ")
+    );
+    value
+}

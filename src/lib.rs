@@ -39,6 +39,8 @@ mod consumer;
 pub mod database;
 #[cfg(any(feature = "postgres", feature = "mysql", feature = "amqp", feature = "redis"))]
 mod dsn;
+#[cfg(feature = "dotenv")]
+pub mod env;
 mod envelope;
 mod error;
 mod handler;
@@ -59,7 +61,10 @@ pub use error::{Error, Result, Service, redact};
 pub use handler::{BoxError, HandlerError, HandlerResult};
 pub use inspect::{Inspect, Peeked, Stats};
 pub use message::Message;
-pub use retry::{BACKOFF_HEADER, MAX_RETRIES_HEADER, RETRY_UNTIL_HEADER, RetryPolicy};
+pub use retry::{
+    BACKOFF_HEADER, MAX_RETRIES_ENV, MAX_RETRIES_HEADER, RETRY_DELAY_ENV, RETRY_MAX_DELAY_ENV, RETRY_MULTIPLIER_ENV,
+    RETRY_UNTIL_HEADER, RetryPolicy,
+};
 pub use sender::Sender;
 #[cfg(any(feature = "postgres", feature = "mysql", feature = "amqp", feature = "redis"))]
 pub use transport::any::{AnyTransport, connect};

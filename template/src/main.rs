@@ -1,13 +1,14 @@
 use std::process::ExitCode;
 
-#[tokio::main]
-async fn main() -> ExitCode {
+use crab_worker::RetryPolicy;
+
+fn main() -> ExitCode {
     // RUST_LOG=debug shows every message handled; info shows start, stop and failures.
     tracing_subscriber::fmt()
         .with_env_filter(tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()))
         .init();
 
-    match run().await {
+    match start() {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             // The code tells the supervisor what to do: 78 (configuration) will fail again,
@@ -22,10 +23,21 @@ async fn main() -> ExitCode {
     }
 }
 
+fn start() -> crab_worker::Result<()> {
+    // The PHP app's .env files, read as Symfony or Laravel read them, before any thread starts.
+    // Variables set by systemd, Docker or Kubernetes win.
+    let app_dir = std::env::var("CRAB_WORKER_APP_DIR").unwrap_or_else(|_| "..".into());
+    crab_worker::env::load(app_dir)?;
+
+    tokio::runtime::Runtime::new()
+        .map_err(|error| crab_worker::Error::Config(format!("cannot start the runtime: {error}")))?
+        .block_on(run())
+}
+
 async fn run() -> crab_worker::Result<()> {
     let dsn = std::env::var("CRAB_WORKER_DSN").map_err(|_| {
         crab_worker::Error::Config(
-            "CRAB_WORKER_DSN is not set: the queue's DSN, from Symfony's or Laravel's .env".into(),
+            "CRAB_WORKER_DSN is not set in the PHP app's .env (or CRAB_WORKER_APP_DIR is not that app)".into(),
         )
     })?;
 
@@ -33,6 +45,8 @@ async fn run() -> crab_worker::Result<()> {
     let services = worker::services::Services::from_env().await?;
 
     worker::consumer(transport, services)
+        // Symfony's retry_strategy, from the CRAB_WORKER_* variables messenger.yaml reads too.
+        .retry_policy(RetryPolicy::from_env()?)
         .concurrency(32)
         .run_until(async {
             tokio::signal::ctrl_c().await.ok();

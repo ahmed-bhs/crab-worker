@@ -16,10 +16,11 @@ anything, and sends messages to it.
 
 Usage:
   crab-worker [--dsn <DSN>] stats
-  crab-worker [--dsn <DSN>] peek [N]
+  crab-worker [--dsn <DSN>] peek [N] [--save <DIR>]
   crab-worker [--dsn <DSN>] send <PHP class> <JSON body>
 
-The DSN defaults to $CRAB_WORKER_DSN. Symfony: doctrine://, amqp://, redis://
+The DSN defaults to $CRAB_WORKER_DSN. The .env files of the PHP app in the current
+folder (or $CRAB_WORKER_APP_DIR) are read first, as Symfony or Laravel read them. Symfony: doctrine://, amqp://, redis://
 (doctrine:// also reads $DATABASE_URL). Laravel: laravel://redis, laravel://database
 or laravel:// (QUEUE_CONNECTION), with Laravel's .env variables (REDIS_HOST, DB_HOST...).
 
@@ -45,8 +46,7 @@ fn usage(message: impl std::fmt::Display) -> Failure {
     Failure::Usage(format!("{message}\n\n{USAGE}"))
 }
 
-#[tokio::main(flavor = "current_thread")]
-async fn main() -> ExitCode {
+fn main() -> ExitCode {
     // Warnings (a misspelled DSN option…) on stderr; more with RUST_LOG=debug.
     tracing_subscriber::fmt()
         .with_env_filter(tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "warn".into()))
@@ -55,7 +55,21 @@ async fn main() -> ExitCode {
         .with_target(false)
         .init();
 
-    match run(std::env::args().skip(1).collect()).await {
+    // The PHP app's .env files, before any thread starts: run it from the app's folder, or
+    // point CRAB_WORKER_APP_DIR at it. Variables already set win.
+    let app_dir = std::env::var("CRAB_WORKER_APP_DIR").unwrap_or_else(|_| ".".into());
+    let outcome = crab_worker::env::load(&app_dir)
+        .map_err(Failure::Crab)
+        .and_then(|loaded| {
+            tracing::debug!(files = ?loaded.files, "environment loaded");
+            let runtime = tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .map_err(|error| Failure::Crab(crab_worker::Error::Config(format!("cannot start: {error}"))))?;
+            runtime.block_on(run(std::env::args().skip(1).collect()))
+        });
+
+    match outcome {
         Ok(()) => ExitCode::SUCCESS,
         Err(Failure::Usage(message)) => {
             eprintln!("error[usage]: {message}");
@@ -83,11 +97,20 @@ async fn run(mut args: Vec<String>) -> Result<(), Failure> {
         Some(_) => return Err(usage("--dsn needs a value: --dsn redis://localhost:6379/rust")),
         None => std::env::var("CRAB_WORKER_DSN").map_err(|_| {
             crab_worker::Error::Config(
-                "CRAB_WORKER_DSN is not set: export it from Symfony's or Laravel's .env, or pass --dsn <DSN>".into(),
+                "CRAB_WORKER_DSN is not set: run from the PHP app's folder, set CRAB_WORKER_APP_DIR, or pass --dsn <DSN>".into(),
             )
         })?,
     };
 
+    let save = match args.iter().position(|arg| arg == "--save") {
+        Some(index) if index + 1 < args.len() => {
+            let dir = args.remove(index + 1);
+            args.remove(index);
+            Some(std::path::PathBuf::from(dir))
+        }
+        Some(_) => return Err(usage("--save needs a folder: --save tests/fixtures")),
+        None => None,
+    };
     let command = args.first().map(String::as_str);
     if !matches!(command, Some("stats" | "peek" | "send")) {
         return Err(usage(format!("unknown command `{}`", command.unwrap_or_default())));
@@ -117,7 +140,11 @@ async fn run(mut args: Vec<String>) -> Result<(), Failure> {
                     .map_err(|_| usage(format!("peek takes a number of messages, not `{limit}`")))?,
                 None => 10,
             };
-            print_peeked(&transport.peek(limit).await?);
+            let peeked = transport.peek(limit).await?;
+            print_peeked(&peeked);
+            if let Some(dir) = save {
+                save_fixtures(&dir, &peeked)?;
+            }
         }
         Some("send") => {
             let (class, body) = send.expect("checked above");
@@ -157,6 +184,25 @@ fn print_peeked(messages: &[Peeked]) {
         );
         println!("    {}\n", shorten(envelope.body(), 300));
     }
+}
+
+/// One file per message type, `App.Message.Sum.json`, for `testing::assert_decodes`.
+fn save_fixtures(dir: &std::path::Path, messages: &[Peeked]) -> Result<(), Failure> {
+    let failed = |error: std::io::Error| usage(format!("cannot write to {}: {error}", dir.display()));
+    std::fs::create_dir_all(dir).map_err(failed)?;
+    for message in messages {
+        let Some(message_type) = message.envelope.message_type() else {
+            continue;
+        };
+        let Ok(body) = serde_json::from_str::<serde_json::Value>(message.envelope.body()) else {
+            continue;
+        };
+        let path = dir.join(format!("{}.json", message_type.replace('\\', ".")));
+        let pretty = serde_json::to_string_pretty(&body).unwrap_or_default();
+        std::fs::write(&path, pretty + "\n").map_err(failed)?;
+        println!("saved  {}", path.display());
+    }
+    Ok(())
 }
 
 fn shorten(text: &str, max: usize) -> String {

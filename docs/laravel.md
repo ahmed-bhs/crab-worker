@@ -35,6 +35,9 @@ last two). With SQLite, failed jobs are logged instead of recorded.
 Values set in `config/queue.php` itself, not through these variables, are not seen: put them in
 `.env`, or in the DSN.
 
+The worker reads Laravel's `.env` itself (`crab_worker::env::load`, as the template does), or
+`.env.$APP_ENV` when `APP_ENV` is set; variables already set by systemd, Docker or Kubernetes win.
+
 ## Send jobs to Rust
 
 Give Rust its own queue. It takes every job of that queue.
@@ -66,6 +69,10 @@ Consumer::new(transport).handle(r"App\Jobs\SendInvoice", send_invoice)
 | Eloquent model                       | `{"class": "App\\Models\\User", "id": 1, ...}` |
 
 Extra properties (`queue`, `connection`...) are ignored by serde.
+
+To check the struct reads every property, save real jobs with `crab-worker peek 20 --save
+tests/fixtures` and test them with `crab_worker::testing::assert_decodes` (see
+[Symfony](symfony.md#keep-the-message-shape-in-step), the same for both).
 
 | On the job                     | In Rust                                                      |
 |--------------------------------|--------------------------------------------------------------|

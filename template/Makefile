@@ -1,8 +1,10 @@
-# The worker reads Symfony's own .env: put this folder at the root of the Symfony project.
+# Put this folder at the root of the Symfony or Laravel project: the worker and crab-worker
+# read its .env files themselves. The include is for the tests (DATABASE_URL).
+export CRAB_WORKER_APP_DIR ?= ..
 -include ../.env ../.env.local
 export
 
-.PHONY: help run test test-db lint stats peek symfony-stats symfony-failed
+.PHONY: help run test test-db lint stats peek fixtures symfony-stats symfony-failed
 
 help: ## This list
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  make %-16s %s\n", $$1, $$2}'
@@ -25,6 +27,9 @@ stats: ## Messages ready, delayed and in progress on the Rust transport
 
 peek: ## The next 10 messages, without consuming them
 	crab-worker peek 10
+
+fixtures: ## Save the next messages as test fixtures: tests/contract.rs checks them
+	crab-worker peek 20 --save tests/fixtures
 
 symfony-stats: ## The same counts, seen by Symfony
 	cd .. && bin/console messenger:stats
