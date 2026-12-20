@@ -29,7 +29,7 @@ PHP keeps dispatching. Rust handles the messages that hurt: many at once, in a f
 
 ## How it fits
 
-<p align="center"><img src="docs/flow.svg" alt="PHP dispatches a message onto the queue and a Rust handler takes it. Ok: removed. An error: retried. HandlerError::reject: given up. Sender: messages back to PHP" width="100%"></p>
+<p align="center"><img src="docs/flow.svg" alt="Symfony and Laravel each dispatch onto their own queue, and the same Rust handler takes the messages. Ok: removed. An error: retried, with retry_strategy or $tries and $backoff. HandlerError::reject: given up, kept in failed_jobs with Laravel. Sender: messages back to PHP" width="100%"></p>
 
 ## Quick start
 
