@@ -185,10 +185,9 @@ fn is_lost(source: &(dyn std::error::Error + Send + Sync + 'static)) -> bool {
     if let Some(error) = source.downcast_ref::<sqlx::Error>() {
         return match error {
             // Protocol: a connection cut in the middle of its handshake reads as nonsense, not as closed.
-            sqlx::Error::Io(_)
-            | sqlx::Error::Protocol(_)
-            | sqlx::Error::PoolTimedOut
-            | sqlx::Error::WorkerCrashed => true,
+            sqlx::Error::Io(_) | sqlx::Error::Protocol(_) | sqlx::Error::PoolTimedOut | sqlx::Error::WorkerCrashed => {
+                true
+            }
             // SQLSTATE: connection exceptions, server stopping or starting, too many connections.
             sqlx::Error::Database(error) => error
                 .code()
