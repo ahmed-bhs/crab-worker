@@ -126,7 +126,7 @@ def main():
         *lane(PHP_Y, "PHP worker", "1 at a time", "php"),
         *waiting,
         *pile,
-        *elephant(WORKER_X - 16, PHP_Y - 5, 1.35),
+        *elephant(WORKER_X - 8, PHP_Y - 5, 1.6),
         *php,
         # One crab-worker: it does not
         *lane(RUST_Y, "crab-worker", f"{CONCURRENCY} at a time", "rust"),
