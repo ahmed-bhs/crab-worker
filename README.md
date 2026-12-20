@@ -41,9 +41,8 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 **2. Add the worker**, from the root of your Symfony or Laravel project:
 
 ```bash
-git clone --depth 1 https://github.com/ahmed-bhs/crab-worker /tmp/crab-worker
-cp -r /tmp/crab-worker/template worker
-cd worker
+mkdir worker && cd worker
+curl -sSfL https://github.com/ahmed-bhs/crab-worker/archive/main.tar.gz | tar xz --strip-components=2 crab-worker-main/template
 cargo add crab-worker --git https://github.com/ahmed-bhs/crab-worker
 cargo install --git https://github.com/ahmed-bhs/crab-worker crab-worker   # the stats and peek commands
 make test                                                                  # no broker needed
