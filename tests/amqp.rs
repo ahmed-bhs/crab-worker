@@ -29,7 +29,7 @@ async fn consumes_with_symfony_headers() {
         .unwrap();
     let channel = connection.create_channel().await.unwrap();
     channel
-        .queue_delete(queue, QueueDeleteOptions::default())
+        .queue_delete(queue.into(), QueueDeleteOptions::default())
         .await
         .unwrap();
 
@@ -51,8 +51,8 @@ async fn consumes_with_symfony_headers() {
     );
     channel
         .basic_publish(
-            "",
-            queue,
+            "".into(),
+            queue.into(),
             BasicPublishOptions::default(),
             br#"{"a":1,"b":2}"#,
             BasicProperties::default()

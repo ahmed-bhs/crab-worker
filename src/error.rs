@@ -194,12 +194,13 @@ fn is_lost(source: &(dyn std::error::Error + Send + Sync + 'static)) -> bool {
     }
     #[cfg(feature = "amqp")]
     if let Some(error) = source.downcast_ref::<lapin::Error>() {
+        use lapin::ErrorKind;
         return matches!(
-            error,
-            lapin::Error::IOError(_)
-                | lapin::Error::InvalidChannelState(_)
-                | lapin::Error::InvalidConnectionState(_)
-                | lapin::Error::MissingHeartbeatError
+            error.kind(),
+            ErrorKind::IOError(_)
+                | ErrorKind::InvalidChannelState(..)
+                | ErrorKind::InvalidConnectionState(_)
+                | ErrorKind::MissingHeartbeatError
         );
     }
     #[cfg(feature = "redis")]

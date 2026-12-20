@@ -277,13 +277,13 @@ async fn fill_amqp(messages: usize) {
         .unwrap();
     let channel = connection.create_channel().await.unwrap();
     channel
-        .queue_delete("bench", QueueDeleteOptions::default())
+        .queue_delete("bench".into(), QueueDeleteOptions::default())
         .await
         .unwrap();
     // Durable, as Symfony declares it.
     channel
         .queue_declare(
-            "bench",
+            "bench".into(),
             QueueDeclareOptions {
                 durable: true,
                 ..QueueDeclareOptions::default()
@@ -297,8 +297,8 @@ async fn fill_amqp(messages: usize) {
         publish(&channel).await;
     }
     // Closing waits for the broker to have every message.
-    channel.close(200, "sent").await.unwrap();
-    connection.close(200, "sent").await.unwrap();
+    channel.close(200, "sent".into()).await.unwrap();
+    connection.close(200, "sent".into()).await.unwrap();
 }
 
 /// A message as Symfony's AMQP transport writes it.
@@ -310,7 +310,13 @@ async fn publish(channel: &lapin::Channel) {
         .with_content_type(ShortString::from("application/json"))
         .with_delivery_mode(2);
     channel
-        .basic_publish("", "bench", BasicPublishOptions::default(), BODY.as_bytes(), properties)
+        .basic_publish(
+            "".into(),
+            "bench".into(),
+            BasicPublishOptions::default(),
+            BODY.as_bytes(),
+            properties,
+        )
         .await
         .unwrap();
 }
@@ -326,8 +332,8 @@ async fn feed_amqp(messages: usize, rate: usize) {
         tick.tick().await;
         publish(&channel).await;
     }
-    channel.close(200, "sent").await.unwrap();
-    connection.close(200, "sent").await.unwrap();
+    channel.close(200, "sent".into()).await.unwrap();
+    connection.close(200, "sent".into()).await.unwrap();
 }
 
 async fn amqp() -> AmqpTransport {

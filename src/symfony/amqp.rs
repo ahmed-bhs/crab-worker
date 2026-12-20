@@ -8,13 +8,12 @@ use std::collections::HashMap;
 use std::time::Duration;
 
 use futures_util::StreamExt;
-use lapin::acker::Acker;
 use lapin::options::{
     BasicAckOptions, BasicConsumeOptions, BasicPublishOptions, BasicQosOptions, BasicRejectOptions,
     ExchangeDeclareOptions, QueueBindOptions, QueueDeclareOptions,
 };
 use lapin::types::{AMQPValue, FieldTable, LongString, ShortString};
-use lapin::{BasicProperties, Channel, Connection, ConnectionProperties};
+use lapin::{Acker, BasicProperties, Channel, Connection, ConnectionProperties};
 use tokio::sync::Mutex;
 
 use crate::dsn::Dsn;
@@ -177,6 +176,9 @@ struct Link {
 impl AmqpTransport {
     /// Connects with a URI such as `amqp://guest:guest@localhost:5672/%2f`.
     pub async fn connect(uri: &str, options: AmqpOptions) -> Result<Self> {
+        for name in [&options.queue, &options.exchange, &options.consumer_tag] {
+            short(name)?;
+        }
         Ok(Self {
             consumer: Mutex::new(None),
             link: Mutex::new(Link::open(uri, &options).await?),
@@ -222,7 +224,7 @@ impl Link {
         if options.declare_queue {
             channel
                 .queue_declare(
-                    &options.queue,
+                    options.queue.as_str().into(),
                     QueueDeclareOptions {
                         durable: true,
                         ..QueueDeclareOptions::default()
@@ -263,7 +265,7 @@ impl AmqpTransport {
             .get_or_try_init(|| async {
                 channel
                     .exchange_declare(
-                        &self.exchange,
+                        self.exchange.as_str().into(),
                         lapin::ExchangeKind::Fanout,
                         ExchangeDeclareOptions {
                             durable: true,
@@ -274,9 +276,9 @@ impl AmqpTransport {
                     .await?;
                 channel
                     .queue_bind(
-                        &self.queue,
-                        &self.exchange,
-                        "",
+                        self.queue.as_str().into(),
+                        self.exchange.as_str().into(),
+                        "".into(),
                         QueueBindOptions::default(),
                         FieldTable::default(),
                     )
@@ -293,11 +295,11 @@ impl AmqpTransport {
 
         channel
             .basic_publish(
-                &self.exchange,
-                "",
+                self.exchange.as_str().into(),
+                "".into(),
                 BasicPublishOptions::default(),
                 envelope.body().as_bytes(),
-                properties(envelope),
+                properties(envelope)?,
             )
             .await
             .context(Service::RabbitMq, || {
@@ -318,7 +320,7 @@ impl Inspect for AmqpTransport {
             .channel()
             .await?
             .queue_declare(
-                &self.queue,
+                self.queue.as_str().into(),
                 QueueDeclareOptions {
                     passive: true,
                     ..QueueDeclareOptions::default()
@@ -353,8 +355,8 @@ impl AmqpTransport {
                 let channel = self.channel().await?;
                 let deliveries = channel
                     .basic_consume(
-                        &self.queue,
-                        &self.options.consumer_tag,
+                        self.queue.as_str().into(),
+                        self.options.consumer_tag.as_str().into(),
                         BasicConsumeOptions::default(),
                         FieldTable::default(),
                     )
@@ -394,7 +396,9 @@ impl AmqpTransport {
 
     async fn ack_raw(&self, receipt: AmqpReceipt) -> Result<()> {
         receipt.lost()?;
-        receipt.acker.ack(BasicAckOptions::default()).await?;
+        if !receipt.acker.ack(BasicAckOptions::default()).await? {
+            return Err(Error::ConnectionClosed(Service::RabbitMq));
+        }
 
         Ok(())
     }
@@ -409,16 +413,18 @@ impl AmqpTransport {
         receipt
             .channel
             .basic_publish(
-                "",
-                &self.queue,
+                "".into(),
+                self.queue.as_str().into(),
                 BasicPublishOptions::default(),
                 envelope.body().as_bytes(),
-                properties(&envelope),
+                properties(&envelope)?,
             )
             .await?
             .await?;
 
-        receipt.acker.ack(BasicAckOptions::default()).await?;
+        if !receipt.acker.ack(BasicAckOptions::default()).await? {
+            return Err(Error::ConnectionClosed(Service::RabbitMq));
+        }
 
         Ok(())
     }
@@ -426,7 +432,9 @@ impl AmqpTransport {
     async fn reject_raw(&self, receipt: AmqpReceipt) -> Result<()> {
         receipt.lost()?;
         // Not requeued: it goes to the dead letter exchange if the queue has one.
-        receipt.acker.reject(BasicRejectOptions { requeue: false }).await?;
+        if !receipt.acker.reject(BasicRejectOptions { requeue: false }).await? {
+            return Err(Error::ConnectionClosed(Service::RabbitMq));
+        }
 
         Ok(())
     }
@@ -483,23 +491,30 @@ fn headers(properties: &BasicProperties) -> HashMap<String, String> {
 }
 
 /// The reverse of [`headers`]: what Symfony's AMQP sender would publish for this envelope.
-fn properties(envelope: &Envelope) -> BasicProperties {
+/// A name as AMQP writes it: 255 bytes at most.
+fn short(name: &str) -> Result<ShortString> {
+    ShortString::try_new(name).map_err(|_| {
+        let start: String = name.chars().take(40).collect();
+        Error::Config(format!(
+            "`{start}…` is too long for RabbitMQ: names have 255 bytes at most"
+        ))
+    })
+}
+
+fn properties(envelope: &Envelope) -> Result<BasicProperties> {
     let mut table = FieldTable::default();
     for (name, value) in envelope.headers() {
         if name != "Content-Type" {
-            table.insert(
-                ShortString::from(name.clone()),
-                AMQPValue::LongString(LongString::from(value.clone())),
-            );
+            table.insert(short(name)?, AMQPValue::LongString(LongString::from(value.clone())));
         }
     }
 
     let mut properties = BasicProperties::default().with_headers(table).with_delivery_mode(2);
     if let Some(content_type) = envelope.header("Content-Type") {
-        properties = properties.with_content_type(ShortString::from(content_type.to_owned()));
+        properties = properties.with_content_type(short(content_type)?);
     }
 
-    properties
+    Ok(properties)
 }
 
 fn value_to_string(value: &AMQPValue) -> String {
@@ -513,6 +528,19 @@ fn value_to_string(value: &AMQPValue) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn names_too_long_for_amqp_are_errors() {
+        let options = AmqpOptions {
+            queue: "q".repeat(256),
+            ..AmqpOptions::default()
+        };
+        let error = AmqpTransport::connect("amqp://localhost", options).await.unwrap_err();
+
+        assert!(matches!(error, Error::Config(_)), "{error}");
+        properties(&Envelope::new("{}", [("h".repeat(256), String::new())].into()))
+            .expect_err("a header name too long");
+    }
 
     #[test]
     fn reads_symfony_dsn() {

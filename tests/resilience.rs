@@ -237,11 +237,11 @@ async fn symfony_amqp() {
     .unwrap();
     let channel = connection.create_channel().await.unwrap();
     channel
-        .queue_delete(&queue, lapin::options::QueueDeleteOptions::default())
+        .queue_delete(queue.as_str().into(), lapin::options::QueueDeleteOptions::default())
         .await
         .unwrap();
     channel
-        .exchange_delete(&queue, lapin::options::ExchangeDeleteOptions::default())
+        .exchange_delete(queue.as_str().into(), lapin::options::ExchangeDeleteOptions::default())
         .await
         .unwrap();
 }
