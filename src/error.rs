@@ -184,7 +184,11 @@ fn is_lost(source: &(dyn std::error::Error + Send + Sync + 'static)) -> bool {
     #[cfg(any(feature = "postgres", feature = "mysql"))]
     if let Some(error) = source.downcast_ref::<sqlx::Error>() {
         return match error {
-            sqlx::Error::Io(_) | sqlx::Error::PoolTimedOut | sqlx::Error::WorkerCrashed => true,
+            // Protocol: a connection cut in the middle of its handshake reads as nonsense, not as closed.
+            sqlx::Error::Io(_)
+            | sqlx::Error::Protocol(_)
+            | sqlx::Error::PoolTimedOut
+            | sqlx::Error::WorkerCrashed => true,
             // SQLSTATE: connection exceptions, server stopping or starting, too many connections.
             sqlx::Error::Database(error) => error
                 .code()
@@ -294,6 +298,24 @@ pub type Result<T, E = Error> = std::result::Result<T, E>;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(feature = "postgres")]
+    #[tokio::test]
+    async fn a_connection_cut_during_its_handshake_is_lost() {
+        let server = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("postgres://u:p@{}/db", server.local_addr().unwrap());
+        // Reads the first request, then closes without an answer.
+        tokio::spawn(async move {
+            let (mut client, _) = server.accept().await.unwrap();
+            tokio::io::AsyncReadExt::read(&mut client, &mut [0; 64]).await.unwrap();
+        });
+
+        let error = <sqlx::PgConnection as sqlx::Connection>::connect(&url)
+            .await
+            .unwrap_err();
+
+        assert!(Error::from(error).is_connection_lost());
+    }
 
     #[test]
     fn redacts_the_password() {
