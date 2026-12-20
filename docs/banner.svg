@@ -124,7 +124,7 @@
 <g class="paper step last" style="animation-name:pile11"><rect x="239" y="54" width="22" height="16" rx="2"/><path d="M239,55 L250,63 L261,55"/></g>
 <g class="paper step last" style="animation-name:pile12"><rect x="215" y="54" width="22" height="16" rx="2"/><path d="M215,55 L226,63 L237,55"/></g>
 <g class="paper step last" style="animation-name:pile13"><rect x="191" y="54" width="22" height="16" rx="2"/><path d="M191,55 L202,63 L213,55"/></g>
-<g transform="translate(660 57) scale(1.6)"><g class="sway">
+<g transform="translate(668 58) scale(1.35)"><g class="sway">
 <rect class="skin" x="-20" y="4" width="9" height="16" rx="3"/>
 <rect class="skin" x="-4" y="4" width="9" height="16" rx="3"/>
 <rect class="skin" x="12" y="4" width="9" height="16" rx="3"/>
