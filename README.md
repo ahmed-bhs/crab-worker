@@ -29,14 +29,7 @@ PHP keeps dispatching. Rust handles the messages that hurt: many at once, in a f
 
 ## How it fits
 
-```mermaid
-flowchart LR
-    S["Symfony<br/>dispatch()"] --> Q[("Redis · RabbitMQ<br/>PostgreSQL · MySQL")]
-    L["Laravel<br/>dispatch()"] --> Q
-    Q -- "consume" --> W["crab-worker<br/>your Rust handlers"]
-    W -- "ack · retry · failed" --> Q
-    W -. "Sender: back to PHP" .-> Q
-```
+<p align="center"><img src="docs/flow.svg" alt="PHP dispatches a message onto the queue and a Rust handler takes it. Ok: removed. An error: retried. HandlerError::reject: given up. Sender: messages back to PHP" width="100%"></p>
 
 ## Quick start
 
