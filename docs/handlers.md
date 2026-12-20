@@ -110,8 +110,8 @@ Consumer::new(transport)
 | `HandlerError::reject`       | Give up on a message that will never succeed                     |
 | `Consumer::route`            | Register a handler; the class comes from its argument            |
 | `Consumer::route_with`       | Register a handler that also receives `Services`                 |
-| `database::postgres()`, `database::mysql()` | A pool to Symfony's database, from its `DATABASE_URL` |
-| `Sender`                     | Send a message to Symfony, for a PHP handler                     |
+| `database::postgres()`, `database::mysql()` | A pool to the app's database, from its own `.env` |
+| `Sender`                     | Send a message to PHP, for a PHP handler                         |
 | `sqlx`                       | Re-exported, to write queries with the same version              |
 | `Consumer::fallback`         | Handle raw envelopes of unknown classes                          |
 | `Consumer::concurrency`      | How many messages run at once                                    |
@@ -120,14 +120,14 @@ Consumer::new(transport)
 | `testing::envelope`          | Build an envelope as Symfony would send it                       |
 | `crab-worker` command     | Look at the queue without consuming it                           |
 
-## Saving to Symfony's database
+## Saving to the app's database
 
 A PHP handler gets the `EntityManager` injected. A Rust handler gets `Services`, built once at
 start-up (`src/services.rs`) and passed with `.route_with(services, handler)`. Two ways to save:
 
 | | Write SQL from Rust | Send a message back to Symfony |
 |---|---|---|
-| How | `sqlx` on a pool from `DATABASE_URL` | `Sender`, then a PHP handler persists with Doctrine |
+| How | `sqlx` on a pool to the app's database | `Sender`, then a PHP handler persists with Doctrine |
 | Doctrine listeners, validation, events | Skipped | Run |
 | Speed | One query | One more message, handled by a PHP worker |
 | Databases | PostgreSQL, MariaDB, MySQL | Any |
@@ -139,7 +139,7 @@ schema, and entities with their rules stay in PHP.
 ### Write SQL
 
 ```rust
-// src/services.rs: the same DATABASE_URL as Doctrine, serverVersion and charset included
+// src/services.rs: from the app's .env, Symfony's DATABASE_URL or Laravel's DB_HOST, DB_DATABASE...
 db: crab_worker::database::postgres().await?,   // or database::mysql(): MariaDB, MySQL
 ```
 
@@ -166,15 +166,15 @@ and use `MySqlPool` in `Services`. In production, connect to MySQL over TLS (`?s
 ### Send a message back to Symfony
 
 ```rust
-// src/services.rs: the transport PHP consumes, from Symfony's .env
-symfony: Sender::connect(&std::env::var("MESSENGER_TRANSPORT_DSN")?).await?,
+// src/services.rs: Symfony's MESSENGER_TRANSPORT_DSN, or Laravel's default queue
+php: Sender::from_env().await?,
 ```
 
 ```rust
 // src/handlers/sum.rs
 pub async fn sum(services: Services, message: Sum) -> HandlerResult {
     let total = message.a + message.b;
-    services.symfony.send(&SumComputed { total }).await?; // a send error is retried
+    services.php.send(&SumComputed { total }).await?; // a send error is retried
     Ok(())
 }
 ```
@@ -232,7 +232,7 @@ keeps what the handler sends:
 ```rust
 let services = Services::for_tests();
 sum(services.clone(), Sum { a: 1, b: 2 }).await.unwrap();
-assert_eq!(services.symfony.sent(), [Envelope::of(&SumComputed { total: 3 }).unwrap()]);
+assert_eq!(services.php.sent(), [Envelope::of(&SumComputed { total: 3 }).unwrap()]);
 ```
 
 Handlers that use the database are tested against it, in a temporary table that only the test's

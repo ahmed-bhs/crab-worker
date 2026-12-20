@@ -1,11 +1,15 @@
 //! Looks into a Symfony Messenger transport or a Laravel queue, and sends to it.
 //!
 //! ```text
+//! crab-worker check              # what the worker needs: queue, serializer, database...
 //! crab-worker stats              # ready, delayed and in-progress messages
 //! crab-worker peek [N]           # the next N messages (10 by default)
 //! crab-worker --dsn <DSN> stats  # another DSN than $CRAB_WORKER_DSN
 //! ```
 
+mod check;
+
+use std::path::Path;
 use std::process::ExitCode;
 
 use crab_worker::{Inspect, Peeked, Stats};
@@ -15,9 +19,13 @@ Looks into a Symfony Messenger transport or a Laravel queue without consuming
 anything, and sends messages to it.
 
 Usage:
+  crab-worker [--dsn <DSN>] check
   crab-worker [--dsn <DSN>] stats
   crab-worker [--dsn <DSN>] peek [N] [--save <DIR>]
   crab-worker [--dsn <DSN>] send <PHP class> <JSON body>
+
+check tests everything the worker needs (.env, queue, message format, database)
+and says how to fix what is wrong. It exits with 0 when the worker can start.
 
 The DSN defaults to $CRAB_WORKER_DSN. The .env files of the PHP app in the current
 folder (or $CRAB_WORKER_APP_DIR) are read first, as Symfony or Laravel read them. Symfony: doctrine://, amqp://, redis://
@@ -31,6 +39,8 @@ Exit codes: 0 success, 64 wrong command line, 65 bad data, 69 broker unreachable
 const EXIT_USAGE: u8 = 64;
 
 enum Failure {
+    /// `check` found a problem, and printed it.
+    Check(u8),
     /// The command line is wrong.
     Usage(String),
     Crab(crab_worker::Error),
@@ -66,11 +76,12 @@ fn main() -> ExitCode {
                 .enable_all()
                 .build()
                 .map_err(|error| Failure::Crab(crab_worker::Error::Config(format!("cannot start: {error}"))))?;
-            runtime.block_on(run(std::env::args().skip(1).collect()))
+            runtime.block_on(run(std::env::args().skip(1).collect(), Path::new(&app_dir), &loaded))
         });
 
     match outcome {
         Ok(()) => ExitCode::SUCCESS,
+        Err(Failure::Check(code)) => ExitCode::from(code),
         Err(Failure::Usage(message)) => {
             eprintln!("error[usage]: {message}");
             ExitCode::from(EXIT_USAGE)
@@ -82,7 +93,7 @@ fn main() -> ExitCode {
     }
 }
 
-async fn run(mut args: Vec<String>) -> Result<(), Failure> {
+async fn run(mut args: Vec<String>, app_dir: &Path, app: &crab_worker::env::Loaded) -> Result<(), Failure> {
     if args.is_empty() || args.iter().any(|arg| matches!(arg.as_str(), "-h" | "--help" | "help")) {
         println!("{USAGE}");
         return Ok(());
@@ -92,15 +103,23 @@ async fn run(mut args: Vec<String>) -> Result<(), Failure> {
         Some(index) if index + 1 < args.len() => {
             let dsn = args.remove(index + 1);
             args.remove(index);
-            dsn
+            Some(dsn)
         }
         Some(_) => return Err(usage("--dsn needs a value: --dsn redis://localhost:6379/rust")),
-        None => std::env::var("CRAB_WORKER_DSN").map_err(|_| {
-            crab_worker::Error::Config(
-                "CRAB_WORKER_DSN is not set: run from the PHP app's folder, set CRAB_WORKER_APP_DIR, or pass --dsn <DSN>".into(),
-            )
-        })?,
+        None => std::env::var("CRAB_WORKER_DSN").ok().filter(|dsn| !dsn.is_empty()),
     };
+    if args.first().is_some_and(|command| command == "check") {
+        return match Box::pin(check::run(dsn, app_dir, app)).await {
+            0 => Ok(()),
+            code => Err(Failure::Check(code)),
+        };
+    }
+    let dsn = dsn.ok_or_else(|| {
+        crab_worker::Error::Config(
+            "CRAB_WORKER_DSN is not set: run from the PHP app's folder, set CRAB_WORKER_APP_DIR, or pass --dsn <DSN>"
+                .into(),
+        )
+    })?;
 
     let save = match args.iter().position(|arg| arg == "--save") {
         Some(index) if index + 1 < args.len() => {

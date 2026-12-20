@@ -4,10 +4,10 @@ use serde::Serialize;
 
 use crate::{Envelope, Message, Result};
 
-/// Sends messages to Symfony, for its PHP handlers.
+/// Sends messages back to PHP, for its own handlers.
 ///
-/// The way to persist through Doctrine: the Rust handler does the heavy work, then sends the
-/// result; a PHP handler saves it with the `EntityManager`, with its listeners and validation.
+/// The way to persist through Doctrine or Eloquent: the Rust handler does the heavy work, then sends the
+/// result; a PHP handler saves it, with its listeners and validation.
 ///
 /// ```no_run
 /// # use crab_worker::{Message, Sender};
@@ -21,9 +21,9 @@ use crate::{Envelope, Message, Result};
 /// }
 ///
 /// # async fn run() -> crab_worker::Result<()> {
-/// // The DSN of a transport consumed by `messenger:consume`, from Symfony's .env.
-/// let symfony = Sender::connect(&std::env::var("MESSENGER_TRANSPORT_DSN").unwrap()).await?;
-/// symfony.send(&InvoiceComputed { order_id: 42, total_cents: 12_900 }).await?;
+/// // Where PHP's own workers read, from the app's .env.
+/// let php = Sender::from_env().await?;
+/// php.send(&InvoiceComputed { order_id: 42, total_cents: 12_900 }).await?;
 /// # Ok(()) }
 /// ```
 ///
@@ -43,7 +43,26 @@ enum Inner {
 }
 
 impl Sender {
-    /// Connects to the transport of a Symfony DSN; a `doctrine://` DSN also reads `DATABASE_URL`.
+    /// Connects to where PHP's own workers read: see [`php_dsn`](Self::php_dsn).
+    #[cfg(any(feature = "postgres", feature = "mysql", feature = "amqp", feature = "redis"))]
+    pub async fn from_env() -> Result<Self> {
+        Self::connect(&Self::php_dsn()?).await
+    }
+
+    /// Where PHP's own workers read, from the app's variables. Symfony: `MESSENGER_TRANSPORT_DSN`.
+    /// Laravel (`CRAB_WORKER_DSN` is a `laravel://` DSN): the same connection, on its default
+    /// queue (`REDIS_QUEUE` or `DB_QUEUE`, else `default`).
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Config`](crate::Error::Config) if it is not set, or if it is the queue the Rust
+    /// worker reads: the worker would receive its own messages.
+    #[cfg(any(feature = "postgres", feature = "mysql", feature = "amqp", feature = "redis"))]
+    pub fn php_dsn() -> Result<String> {
+        php_dsn_from(|name| std::env::var(name).ok())
+    }
+
+    /// Connects to the transport of a Symfony or Laravel DSN; a `doctrine://` DSN also reads `DATABASE_URL`.
     #[cfg(any(feature = "postgres", feature = "mysql", feature = "amqp", feature = "redis"))]
     pub async fn connect(dsn: &str) -> Result<Self> {
         Ok(Self {
@@ -74,7 +93,7 @@ impl Sender {
             #[cfg(any(feature = "postgres", feature = "mysql", feature = "amqp", feature = "redis"))]
             Inner::Transport(transport) => {
                 transport.send(&envelope).await?;
-                tracing::debug!(message_type = envelope.message_type(), "message sent to Symfony");
+                tracing::debug!(message_type = envelope.message_type(), "message sent to PHP");
             }
             Inner::Memory(sent) => sent.lock().unwrap_or_else(PoisonError::into_inner).push(envelope),
         }
@@ -89,6 +108,98 @@ impl Sender {
             Inner::Memory(sent) => sent.lock().unwrap_or_else(PoisonError::into_inner).clone(),
             #[cfg(any(feature = "postgres", feature = "mysql", feature = "amqp", feature = "redis"))]
             Inner::Transport(_) => Vec::new(),
+        }
+    }
+}
+
+#[cfg(any(feature = "postgres", feature = "mysql", feature = "amqp", feature = "redis"))]
+fn php_dsn_from(env: impl Fn(&str) -> Option<String>) -> Result<String> {
+    use crate::Error;
+
+    let rust = env("CRAB_WORKER_DSN").unwrap_or_default();
+
+    #[cfg(any(feature = "postgres", feature = "mysql", feature = "redis"))]
+    if rust.starts_with("laravel://") {
+        use crate::laravel::LaravelConfig;
+
+        let mut dsn = crate::dsn::Dsn::parse(&rust)?;
+        dsn.take("queue");
+        let path = dsn.url.path().to_owned();
+        let php = dsn.connection_url(&path, true);
+        let queue = |dsn: &str| LaravelConfig::from_dsn_and_env(dsn, &env).map(|config| config.queue);
+        let (rust_queue, php_queue) = (queue(&rust)?, queue(&php)?);
+        if rust_queue == php_queue {
+            return Err(Error::Config(format!(
+                "Rust and PHP share the Laravel queue `{rust_queue}`: give Rust its own, with CRAB_WORKER_DSN=laravel://?queue=rust \
+                 and ->onQueue('rust')"
+            )));
+        }
+        return Ok(php);
+    }
+
+    let php = env("MESSENGER_TRANSPORT_DSN")
+        .filter(|dsn| !dsn.is_empty())
+        .ok_or_else(|| {
+            Error::Config("MESSENGER_TRANSPORT_DSN is not set: the transport PHP consumes, from Symfony's .env".into())
+        })?;
+    if php == rust {
+        return Err(Error::Config(
+            "MESSENGER_TRANSPORT_DSN and CRAB_WORKER_DSN are the same transport: give Rust its own queue or stream"
+                .into(),
+        ));
+    }
+    Ok(php)
+}
+
+#[cfg(all(test, feature = "redis"))]
+mod tests {
+    use super::*;
+
+    fn php_dsn(vars: &[(&str, &str)]) -> Result<String> {
+        php_dsn_from(|name| {
+            vars.iter()
+                .find(|(key, _)| *key == name)
+                .map(|(_, value)| (*value).to_owned())
+        })
+    }
+
+    #[test]
+    fn symfony_gives_its_own_transport() {
+        let dsn = php_dsn(&[
+            ("CRAB_WORKER_DSN", "redis://cache/rust"),
+            ("MESSENGER_TRANSPORT_DSN", "redis://cache/messages"),
+        ]);
+
+        assert_eq!(dsn.unwrap(), "redis://cache/messages");
+    }
+
+    #[test]
+    fn laravel_gives_the_same_connection_on_its_default_queue() {
+        use crate::laravel::LaravelConfig;
+
+        let vars = [
+            ("CRAB_WORKER_DSN", "laravel://redis?queue=rust&prefix=shop:"),
+            ("REDIS_QUEUE", "jobs"),
+        ];
+        let dsn = php_dsn(&vars).unwrap();
+        let config =
+            LaravelConfig::from_dsn_and_env(&dsn, |name| (name == "REDIS_QUEUE").then(|| "jobs".into())).unwrap();
+
+        assert_eq!(config.queue, "jobs");
+        assert!(matches!(config.driver, crate::laravel::Driver::Redis { prefix, .. } if prefix == "shop:"));
+    }
+
+    #[test]
+    fn the_queue_rust_reads_is_refused() {
+        for vars in [
+            &[("CRAB_WORKER_DSN", "laravel://redis")][..],
+            &[
+                ("CRAB_WORKER_DSN", "redis://cache/a"),
+                ("MESSENGER_TRANSPORT_DSN", "redis://cache/a"),
+            ],
+            &[("CRAB_WORKER_DSN", "redis://cache/a")],
+        ] {
+            php_dsn(vars).expect_err("not a queue to send to");
         }
     }
 }

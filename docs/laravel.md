@@ -86,10 +86,52 @@ tests/fixtures` and test them with `crab_worker::testing::assert_decodes` (see
 Not supported, moved to `failed_jobs` with the reason: closures, `ShouldBeEncrypted` jobs, chains,
 batches, queued listeners, mail and notifications. Keep those on a PHP queue.
 
-## Send jobs to Laravel
+## Use Laravel's database
+
+Handlers get a pool on Laravel's own database, from `DB_URL` or `DB_CONNECTION`, `DB_HOST`... in
+`.env`: nothing to add. The job, then its handler:
+
+```php
+final class OrderPlaced implements ShouldQueue
+{
+    use Queueable;
+
+    public function __construct(public int $orderId) {}
+}
+
+OrderPlaced::dispatch($order->id)->onQueue('rust');
+```
 
 ```rust
-let laravel = Sender::connect(&std::env::var("CRAB_WORKER_DSN")?).await?;
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OrderPlaced {
+    pub order_id: i64,
+}
+
+impl Message for OrderPlaced {
+    const TYPE: &'static str = r"App\Jobs\OrderPlaced";
+}
+
+pub async fn order_placed(services: Services, message: OrderPlaced) -> HandlerResult {
+    sqlx::query("UPDATE orders SET status = 'placed', updated_at = now() WHERE id = $1")
+        .bind(message.order_id)
+        .execute(&services.db)
+        .await?;
+    Ok(())
+}
+```
+
+SQL skips Eloquent: no model events, and `updated_at` is yours to set. `services.db` comes from
+`crab_worker::database::postgres()`, or `mysql()` with the `mysql` feature and `?` in place of `$1`.
+
+## Send jobs to Laravel
+
+`Sender::from_env()` sends on the same connection, to the default queue (`REDIS_QUEUE` or `DB_QUEUE`,
+else `default`), which `queue:work` reads:
+
+```rust
+let laravel = Sender::from_env().await?;
 laravel.send_envelope(Envelope::json(r"App\Jobs\Ping", r#"{"id":7,"tags":["a"]}"#)).await?;
 ```
 
@@ -112,6 +154,7 @@ php artisan queue:retry <uuid>   # back to its queue, for Rust or PHP
 ## Debugging
 
 ```bash
+crab-worker check     # the queue, the database, failed_jobs
 crab-worker stats     # ready, delayed and reserved jobs
 crab-worker peek 5    # the next jobs, decoded as Rust sees them
 ```

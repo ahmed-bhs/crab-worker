@@ -4,13 +4,16 @@ export CRAB_WORKER_APP_DIR ?= ..
 -include ../.env ../.env.local
 export
 
-.PHONY: help run test test-db lint stats peek fixtures symfony-stats symfony-failed
+.PHONY: help run check test test-db lint stats peek fixtures symfony-stats symfony-failed
 
 help: ## This list
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  make %-16s %s\n", $$1, $$2}'
 
 run: ## Start the worker (Ctrl+C stops it cleanly)
 	cargo run --release
+
+check: ## Check the configuration: queue, serializer, database...
+	crab-worker check
 
 test: ## Handler tests, no broker or database needed
 	cargo test

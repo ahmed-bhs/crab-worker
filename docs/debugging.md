@@ -1,11 +1,33 @@
 # Debugging
 
+## Check everything
+
+```bash
+crab-worker check     # make check, in the template
+```
+
+```text
+ok    app           Laravel (./.env)
+ok    queue         laravel://redis?queue=rust: 1 ready, 0 delayed, 0 in progress
+ok    messages      readable: App\Jobs\OrderPlaced (1)
+ok    retries       3, the first after 1s, then x2
+ok    database      postgresql://app:***@127.0.0.1:5432/shop
+FAIL  failed jobs   database: error returned from database: relation "failed_jobs" does not exist
+                    fix: php artisan make:queue-failed-table, then migrate
+ok    back to PHP   laravel://redis
+
+not ready: 1 problem(s), 0 warning(s)
+```
+
+It consumes nothing. It exits with 0 when the worker can start, else with the code of the first
+problem ([errors.md](errors.md)), so it can run before a deployment.
+
 ## See what is waiting
 
 The `crab-worker` command reads the transport without consuming anything:
 
 ```bash
-cargo install --locked --git https://github.com/ahmed-bhs/crab-worker --tag v0.1.0-beta.3 crab-worker
+cargo install --locked --all-features --git https://github.com/ahmed-bhs/crab-worker --tag v0.1.0-beta.3 crab-worker
 
 crab-worker stats     # reads CRAB_WORKER_DSN, and DATABASE_URL for doctrine://
 crab-worker peek 10

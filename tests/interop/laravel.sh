@@ -36,6 +36,8 @@ for driver in redis database; do
     echo "== $driver"
     artisan queue:clear "$driver" --queue=rust --force >/dev/null
 
+    rust CRAB_WORKER_DSN='laravel://?queue=rust' target/debug/crab-worker check || fail "check finds a problem in a working set-up"
+
     # 1. Laravel dispatches; Rust handles 1 and 2, and fails 13 for good.
     artisan crab:dispatch 1 2 13
     output=$(rust CRAB_WORKER_DSN='laravel://?queue=rust' STOP_AFTER=3 target/debug/examples/laravel 2>&1)

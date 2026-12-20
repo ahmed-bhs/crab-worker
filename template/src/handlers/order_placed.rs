@@ -4,7 +4,7 @@ use crab_worker::{HandlerError, HandlerResult};
 use crate::messages::OrderPlaced;
 use crate::services::Services;
 
-/// Writes to Symfony's database, in the table Doctrine maps the `Order` entity to.
+/// Writes to the PHP app's database, in the table of its `Order` entity or model.
 ///
 /// A database error (`?`) is retried; an order that does not exist never will be.
 pub async fn order_placed(services: Services, message: OrderPlaced) -> HandlerResult {

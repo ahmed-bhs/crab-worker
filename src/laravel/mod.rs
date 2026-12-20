@@ -127,7 +127,7 @@ impl LaravelConfig {
 }
 
 fn redis_driver(env: &impl Fn(&str) -> Option<String>, dsn: &mut Dsn) -> Driver {
-    let url = if let Some(url) = env("REDIS_URL") {
+    let url = if let Some(url) = env("REDIS_URL").filter(|url| !url.is_empty()) {
         url
     } else {
         {
@@ -174,9 +174,16 @@ fn database_driver(env: &impl Fn(&str) -> Option<String>, dsn: &mut Dsn) -> Resu
     })
 }
 
+/// [`database_url`] from raw variables, where `null` and `empty` mean what they do in Laravel.
+#[cfg(any(feature = "postgres", feature = "mysql"))]
+pub(crate) fn app_database_url(env: impl Fn(&str) -> Option<String>) -> Result<String> {
+    database_url(&|name: &str| laravel_env(env(name)))
+}
+
 /// Laravel's database, from `DB_URL` or `DB_CONNECTION`, `DB_HOST`, `DB_PORT`...
 fn database_url(env: &impl Fn(&str) -> Option<String>) -> Result<String> {
-    if let Some(url) = env("DB_URL") {
+    // `DB_URL=`, left empty, counts as not set.
+    if let Some(url) = env("DB_URL").filter(|url| !url.is_empty()) {
         return Ok(url);
     }
     let connection = env("DB_CONNECTION").unwrap_or_else(|| "sqlite".into());

@@ -13,7 +13,7 @@ categories = ["asynchronous", "network-programming"]
 
 [features]
 default = ["postgres", "amqp", "redis", "cli", "dotenv"]
-# The `crab-worker` command: stats, peek, send.
+# The `crab-worker` command: check, stats, peek, send.
 cli = ["dep:tracing-subscriber"]
 # crab_worker::env::load: read the PHP app's .env files.
 dotenv = ["dep:dotenvy"]
@@ -99,3 +99,7 @@ required-features = ["postgres", "amqp", "redis"]
 [[test]]
 name = "resilience"
 required-features = ["postgres", "amqp", "redis"]
+
+[[test]]
+name = "check"
+required-features = ["postgres", "amqp", "redis", "cli", "dotenv"]

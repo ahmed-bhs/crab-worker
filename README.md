@@ -46,10 +46,10 @@ make test      # no broker needed
 ```
 
 Commit `worker/` with the rest of your project, `Cargo.lock` included: everyone, and the CI, then
-builds the same versions. The `stats` and `peek` commands are a separate tool, for your machine:
+builds the same versions. The `crab-worker` command (`check`, `stats`, `peek`) is a separate tool, for your machine:
 
 ```bash
-cargo install --locked --git https://github.com/ahmed-bhs/crab-worker --tag v0.1.0-beta.3 crab-worker
+cargo install --locked --all-features --git https://github.com/ahmed-bhs/crab-worker --tag v0.1.0-beta.3 crab-worker
 ```
 
 **3. Point both sides at the same queue**, in the PHP app's `.env`, with one of:
@@ -64,28 +64,41 @@ CRAB_WORKER_DSN=laravel://?queue=rust
 Then send messages there: a `routing` entry in Symfony ([docs/symfony.md](docs/symfony.md)), or
 `->onQueue('rust')` in Laravel ([docs/laravel.md](docs/laravel.md)).
 
-**4. Write the handler** in `worker/src/`, in place of the examples:
+**4. Write the handler** in `worker/src/`. This one, from the template, updates your app's database:
 
 ```rust
 #[derive(Deserialize)]
-pub struct Sum { pub a: i64, pub b: i64 }
+#[serde(rename_all = "camelCase")]
+pub struct OrderPlaced { pub order_id: i64 }          // $orderId in PHP
 
-impl Message for Sum {
-    const TYPE: &'static str = r"App\Message\Sum";
+impl Message for OrderPlaced {
+    const TYPE: &'static str = r"App\Message\OrderPlaced";   // Laravel: r"App\Jobs\OrderPlaced"
 }
 
-pub async fn sum(message: Sum) -> HandlerResult {
-    notify(message.a + message.b).await?;   // an error is retried
+pub async fn order_placed(services: Services, message: OrderPlaced) -> HandlerResult {
+    let updated = sqlx::query("UPDATE orders SET status = 'placed' WHERE id = $1")
+        .bind(message.order_id)
+        .execute(&services.db)
+        .await?;                                      // a database error is retried
+
+    if updated.rows_affected() == 0 {
+        return Err(HandlerError::reject(format!("no order {}", message.order_id)));
+    }
     Ok(())
 }
 ```
 
-The examples use PostgreSQL (`DATABASE_URL`) and send a message back to Symfony
-(`MESSENGER_TRANSPORT_DSN`). Remove what you do not need from `src/services.rs` and `src/lib.rs`.
+`services.db` is a PostgreSQL pool on your app's own database, from the `.env` of Symfony or Laravel.
+For MySQL and MariaDB, or to let Doctrine or Eloquent save instead:
+[docs/handlers.md](docs/handlers.md#saving-to-the-apps-database).
 
-**5. Run it:**
+The other example, `sum`, sends its result back to PHP. Remove what you do not need from
+`src/services.rs` and `src/lib.rs`.
+
+**5. Check, then run it:**
 
 ```bash
+make check     # the queue, the message format, the database: what is wrong, and how to fix it
 make run
 ```
 
@@ -106,7 +119,7 @@ the result, one file or a Docker image, without Rust, Cargo or Git:
 - **Clean stops.** On SIGTERM it finishes what it is doing, then gives back what takes too long.
 - **Survives restarts of the broker.** It connects again by itself; a stuck handler has a time limit.
 - **Both ways.** `Sender` sends messages back to PHP, for Doctrine or Eloquent to persist.
-- **Easy to look into.** `crab-worker stats`, `crab-worker peek 10`.
+- **Says what is wrong.** `crab-worker check` tests the whole set-up; `stats` and `peek 10` show the queue.
 
 ## Requirements
 

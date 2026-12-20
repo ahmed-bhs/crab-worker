@@ -1,4 +1,4 @@
-//! What handlers need besides the message: database, Symfony, HTTP clients...
+//! What handlers need besides the message: database, PHP, HTTP clients...
 //!
 //! Built once at start-up, then cloned for each message: keep fields cheap to clone.
 
@@ -7,24 +7,18 @@ use crab_worker::sqlx::PgPool;
 
 #[derive(Debug, Clone)]
 pub struct Services {
-    /// Symfony's database, from `DATABASE_URL`. For MariaDB/MySQL: `MySqlPool` and
+    /// The PHP app's database, from its own `.env`. For MariaDB/MySQL: `MySqlPool` and
     /// `crab_worker::database::mysql()`, with the crate's `mysql` feature.
     pub db: PgPool,
-    /// Sends messages back to Symfony, for PHP handlers to persist with Doctrine.
-    pub symfony: Sender,
+    /// Sends messages back to PHP, for its handlers to persist with Doctrine or Eloquent.
+    pub php: Sender,
 }
 
 impl Services {
     pub async fn from_env() -> crab_worker::Result<Self> {
-        let symfony_dsn = std::env::var("MESSENGER_TRANSPORT_DSN").map_err(|_| {
-            crab_worker::Error::Config(
-                "MESSENGER_TRANSPORT_DSN is not set: the transport PHP consumes, from Symfony's .env".into(),
-            )
-        })?;
-
         Ok(Self {
             db: crab_worker::database::postgres().await?,
-            symfony: Sender::connect(&symfony_dsn).await?,
+            php: Sender::from_env().await?,
         })
     }
 
@@ -33,7 +27,7 @@ impl Services {
     pub fn for_tests() -> Self {
         Self {
             db: PgPool::connect_lazy("postgresql://localhost/unused").expect("a valid URL"),
-            symfony: Sender::memory(),
+            php: Sender::memory(),
         }
     }
 }

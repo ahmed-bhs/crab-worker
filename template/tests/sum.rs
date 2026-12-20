@@ -14,7 +14,7 @@ async fn sends_the_total_back_to_symfony() {
     sum(services.clone(), Sum { a: 1, b: 2 }).await.unwrap();
 
     let expected = Envelope::of(&SumComputed { total: 3 }).unwrap();
-    assert_eq!(services.symfony.sent(), [expected]);
+    assert_eq!(services.php.sent(), [expected]);
 }
 
 #[tokio::test]
@@ -24,7 +24,7 @@ async fn rejects_an_overflow() {
     let result = sum(services.clone(), Sum { a: i64::MAX, b: 1 }).await;
 
     assert!(matches!(result, Err(HandlerError::Reject(_))));
-    assert!(services.symfony.sent().is_empty());
+    assert!(services.php.sent().is_empty());
 }
 
 /// The whole worker: routing and decoding, as if Symfony had sent the message.
