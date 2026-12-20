@@ -39,12 +39,12 @@ def envelope(index):
 
 
 def lightning(cx, cy):
-    """Bolts leaving the logo, all around it but below, where its name is."""
+    """Bolts leaving the crab, all around it but below, where its name is."""
     for index, (angle, length) in enumerate(
         [(-165, 34), (-128, 30), (-92, 26), (-52, 32), (-14, 38), (22, 30), (158, 28)]
     ):
         x, y = math.cos(math.radians(angle)), math.sin(math.radians(angle))
-        path = bolt((cx + 36 * x, cy + 36 * y), (cx + (36 + length) * x, cy + (36 + length) * y), index, 6, 4)
+        path = bolt((cx + 54 * x, cy + 46 * y), (cx + (54 + length) * x, cy + (46 + length) * y), index, 6, 4)
         yield flash(path, index * 0.67)
 
 
@@ -67,7 +67,7 @@ def main():
         "</g>",
         # Rust side
         *lightning(right_center, TRACK_Y),
-        icon("rust", right_center - 30, TRACK_Y - 30, 60, "mono"),
+        *crab.catcher(right_center, TRACK_Y - 1, 0.56),
         f'<text class="name strong" x="{right_center}" y="{TRACK_Y + 56}" text-anchor="middle">crab-worker</text>',
         f'<text class="caption" x="{right_center}" y="{TRACK_Y + 78}" text-anchor="middle">'
         "handles them, in Rust</text>",
