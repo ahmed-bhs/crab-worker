@@ -1,21 +1,42 @@
-# crab-worker
+<p align="center">
+  <img src="https://cdn.simpleicons.org/symfony/000000/ffffff" height="44" alt="Symfony">
+  &nbsp;&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/laravel" height="44" alt="Laravel">
+  &nbsp;&nbsp;&nbsp;<b>→</b>&nbsp;&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/rust/000000/ffffff" height="44" alt="Rust">
+</p>
+
+<h1 align="center">crab-worker</h1>
+
+<p align="center">
+<b>A Rust worker for Symfony Messenger and Laravel queues.</b><br>
+PHP keeps dispatching. Rust handles the messages that hurt: many at once, in a few megabytes.
+</p>
+
+<p align="center">
 
 [![CI](https://github.com/ahmed-bhs/crab-worker/actions/workflows/ci.yml/badge.svg)](https://github.com/ahmed-bhs/crab-worker/actions/workflows/ci.yml)
 [![MSRV 1.88](https://img.shields.io/badge/rust-1.88%2B-orange.svg)](Cargo.toml)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 
-**A Rust worker for Symfony Messenger and Laravel queues.**
-
-PHP keeps dispatching. Rust handles the messages that hurt: many at once, in a few megabytes.
+</p>
 
 <p align="center"><img src="docs/php-vs-rust.svg" alt="Under the same load, the PHP worker falls behind while the Rust worker keeps the queue empty" width="100%"></p>
 
-|                          | PHP worker, 64 processes | crab-worker, 64 tasks   |
-|--------------------------|-------------------------:|------------------------:|
-| Redis, 20 ms handler     |  291 msg/s · 2,285 MB    | **2,439 msg/s · 6 MB**  |
-| RabbitMQ, 20 ms handler  |  278 msg/s · 2,286 MB    | **2,703 msg/s · 17 MB** |
+<p align="center"><img src="docs/benchmarks.svg" alt="Handler waiting 20 ms, concurrency 64: Redis, PHP 291 msg/s in 2,285 MB, crab-worker 2,439 msg/s in 6 MB; RabbitMQ, PHP 278 msg/s in 2,286 MB, crab-worker 2,703 msg/s in 17 MB" width="100%"></p>
 
-<sub>Symfony 8.2, `messenger:consume --concurrency=64`. Details: [docs/benchmarks.md](docs/benchmarks.md).</sub>
+<p align="center"><sub>Handler waiting 20 ms, like an API call. Symfony 8.2 <code>messenger:consume --concurrency=64</code>. Details: <a href="docs/benchmarks.md">docs/benchmarks.md</a>.</sub></p>
+
+## How it fits
+
+```mermaid
+flowchart LR
+    S["Symfony<br/>dispatch()"] --> Q[("Redis · RabbitMQ<br/>PostgreSQL · MySQL")]
+    L["Laravel<br/>dispatch()"] --> Q
+    Q -- "consume" --> W["crab-worker<br/>your Rust handlers"]
+    W -- "ack · retry · failed" --> Q
+    W -. "Sender: back to PHP" .-> Q
+```
 
 ## Quick start
 
@@ -51,7 +72,8 @@ pub async fn sum(message: Sum) -> HandlerResult {
 cd worker && make run
 ```
 
-The worker reads the PHP app's `.env` files itself: nothing is configured twice.
+> [!TIP]
+> The worker reads the PHP app's `.env` files itself, retries included: nothing is configured twice.
 
 ## How it behaves
 

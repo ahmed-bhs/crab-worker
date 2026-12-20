@@ -1,5 +1,7 @@
 # Benchmarks
 
+<img src="benchmarks.svg" alt="Throughput and peak memory, PHP against crab-worker, at concurrency 64" width="100%">
+
 Same messages, same handler, one worker each, on a 16-core laptop with the brokers from
 `docker-compose.yml`. Symfony 8.2 runs `messenger:consume` with opcache, in prod mode; its
 `--concurrency` starts one PHP process per slot. Memory is the peak of all the worker's processes.
