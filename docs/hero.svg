@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 210" width="960" height="210" role="img" aria-label="A crab in racing goggles runs with a trail of lightning: up to 7 times faster than the PHP worker, under the same load">
+<style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .hero { font-size: 40px; font-weight: 800; font-style: italic; fill: #ce422b; }
+    .note { font-size: 14px; fill: #656d76; }
+    .shell, .claw { fill: #d9381e; stroke: #8f1d0c; stroke-width: 2.4; stroke-linejoin: round; }
+    .arm, .leg path { fill: none; stroke: #b02a14; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+    .leg path { stroke-width: 5; }
+    .shine { fill: none; stroke: #ff8a70; stroke-width: 4; stroke-linecap: round; }
+    .mark { fill: #ffc83d; }
+    .strap { stroke: #4a1208; stroke-width: 6; }
+    .rim { fill: #fff; stroke: #ffb000; stroke-width: 3.6; }
+    .pupil { fill: #1f2328; }
+    .spark { fill: #fff; }
+    .smile { fill: none; stroke: #4a1208; stroke-width: 2.8; stroke-linecap: round; }
+    .wind { stroke: #afb8c1; stroke-width: 2; stroke-linecap: round; animation: wind .7s linear infinite; }
+    .run { animation: run .28s ease-in-out infinite alternate; }
+    .pose0, .pose1 { animation: step .28s steps(1) infinite; }
+    .pose1 { animation-delay: -.14s; }
+    @keyframes run { to { transform: translateY(-4px); } }
+    @keyframes step { 0% { opacity: 1; } 50% { opacity: 0; } }
+    @keyframes wind { from { transform: translateX(60px); opacity: 0; } 40% { opacity: .8; }
+      to { transform: translateX(-90px); opacity: 0; } }
+    @media (prefers-color-scheme: dark) {
+      .hero { fill: #e0603f; }
+      .note { fill: #8b949e; }
+      .wind { stroke: #484f58; }
+    }
+    .bolt path { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+    .glow { stroke: #ff9500; stroke-width: 8; opacity: .22; }
+    .arc { stroke: #f59e0b; stroke-width: 2.8; }
+    .core { stroke: #fff3c4; stroke-width: 1; }
+    .bolt { animation: flicker 2.4s linear infinite; }
+    @keyframes flicker {
+      0%, 34% { opacity: 1; } 37% { opacity: .25; } 41% { opacity: 1; }
+      58% { opacity: .9; } 63%, 92% { opacity: .12; } 95% { opacity: 1; }
+    }
+    @media (prefers-reduced-motion: reduce) { .bolt { animation: none; } }
+    @media (prefers-reduced-motion: reduce) {
+      .run, .wind, .pose0, .pose1 { animation: none; }
+      .pose1 { display: none; }
+    }
+</style>
+<line class="wind" x1="520" x2="610" y1="40" y2="40" style="animation-delay:0s"/>
+<line class="wind" x1="440" x2="500" y1="182" y2="182" style="animation-delay:-0.3s"/>
+<line class="wind" x1="600" x2="670" y1="190" y2="190" style="animation-delay:-0.5s"/>
+<line class="wind" x1="860" x2="920" y1="60" y2="60" style="animation-delay:-0.2s"/>
+<g class="bolt" style="animation-delay:-0.00s;animation-duration:2.4s"><path class="glow" d="M708.0,78.0 L673.6,67.6 L645.9,85.7 L625.1,65.9 L586.1,83.0 L562.6,66.3 L535.4,81.6 L511.6,63.2 L469.9,75.3 L452.3,60.6 L412.7,72.1 L390.0,64.5"/><path class="arc" d="M708.0,78.0 L673.6,67.6 L645.9,85.7 L625.1,65.9 L586.1,83.0 L562.6,66.3 L535.4,81.6 L511.6,63.2 L469.9,75.3 L452.3,60.6 L412.7,72.1 L390.0,64.5"/><path class="core" d="M708.0,78.0 L673.6,67.6 L645.9,85.7 L625.1,65.9 L586.1,83.0 L562.6,66.3 L535.4,81.6 L511.6,63.2 L469.9,75.3 L452.3,60.6 L412.7,72.1 L390.0,64.5"/></g>
+<g class="bolt" style="animation-delay:-0.70s;animation-duration:2.4s"><path class="glow" d="M708.0,104.0 L679.5,97.1 L636.9,108.7 L609.9,95.8 L565.2,108.0 L536.1,97.6 L510.3,106.6 L466.0,97.6 L428.0,105.0 L403.4,97.0 L355.7,106.6 L330.0,99.5"/><path class="arc" d="M708.0,104.0 L679.5,97.1 L636.9,108.7 L609.9,95.8 L565.2,108.0 L536.1,97.6 L510.3,106.6 L466.0,97.6 L428.0,105.0 L403.4,97.0 L355.7,106.6 L330.0,99.5"/><path class="core" d="M708.0,104.0 L679.5,97.1 L636.9,108.7 L609.9,95.8 L565.2,108.0 L536.1,97.6 L510.3,106.6 L466.0,97.6 L428.0,105.0 L403.4,97.0 L355.7,106.6 L330.0,99.5"/></g>
+<g class="bolt" style="animation-delay:-1.40s;animation-duration:2.4s"><path class="glow" d="M708.0,132.0 L674.6,126.7 L660.5,144.7 L630.9,127.5 L597.7,141.0 L567.2,127.7 L539.3,141.6 L516.8,123.4 L488.9,146.8 L461.3,130.6 L432.1,145.2 L410.0,136.5"/><path class="arc" d="M708.0,132.0 L674.6,126.7 L660.5,144.7 L630.9,127.5 L597.7,141.0 L567.2,127.7 L539.3,141.6 L516.8,123.4 L488.9,146.8 L461.3,130.6 L432.1,145.2 L410.0,136.5"/><path class="core" d="M708.0,132.0 L674.6,126.7 L660.5,144.7 L630.9,127.5 L597.7,141.0 L567.2,127.7 L539.3,141.6 L516.8,123.4 L488.9,146.8 L461.3,130.6 L432.1,145.2 L410.0,136.5"/></g>
+<g class="bolt" style="animation-delay:-2.10s;animation-duration:2.4s"><path class="glow" d="M708.0,154.0 L682.4,146.8 L662.7,160.7 L644.5,151.9 L625.0,163.2 L607.2,154.0 L586.9,167.2 L567.6,158.2 L540.4,169.8 L520.9,157.5 L502.4,170.1 L480.0,167.5"/><path class="arc" d="M708.0,154.0 L682.4,146.8 L662.7,160.7 L644.5,151.9 L625.0,163.2 L607.2,154.0 L586.9,167.2 L567.6,158.2 L540.4,169.8 L520.9,157.5 L502.4,170.1 L480.0,167.5"/><path class="core" d="M708.0,154.0 L682.4,146.8 L662.7,160.7 L644.5,151.9 L625.0,163.2 L607.2,154.0 L586.9,167.2 L567.6,158.2 L540.4,169.8 L520.9,157.5 L502.4,170.1 L480.0,167.5"/></g>
+<g transform="translate(770 112)"><g class="run"><g transform="rotate(8)">
+<g class="leg pose0"><path d="M-30,26 L-52,40 L-66,32"/><path d="M-14,32 L-30,54 L-48,56"/><path d="M14,32 L28,52 L20,62"/><path d="M30,26 L52,38 L60,54"/></g>
+<g class="leg pose1"><path d="M-30,26 L-50,46 L-44,60"/><path d="M-14,32 L-20,54 L-10,62"/><path d="M14,32 L36,48 L52,44"/><path d="M30,26 L48,44 L70,40"/></g>
+<path class="arm" d="M38,2 L62,-14"/><path class="arm" d="M-38,2 L-60,4"/>
+<path class="claw" d="M58,-12 C58,-34 78,-44 96,-36 L80,-24 L100,-20 C94,-4 70,2 58,-12 Z"/>
+<path class="claw" d="M-56,2 C-62,-16 -82,-22 -96,-12 L-82,-4 L-98,4 C-88,18 -66,16 -56,2 Z"/>
+<path class="shell" d="M-50,8 C-50,-26 -26,-38 0,-38 C26,-38 50,-26 50,8 C50,30 26,38 0,38 C-26,38 -50,30 -50,8 Z"/>
+<path class="shine" d="M-34,-14 C-26,-27 -12,-31 0,-31"/>
+<path class="mark" d="M-18,10 L-28,24 L-19,23 L-24,34 L-9,18 L-18,19 L-12,10 Z"/>
+<path class="strap" d="M-46,-9 L49,-5"/>
+<rect class="rim" x="-9" y="-24" width="30" height="26" rx="11"/>
+<rect class="rim" x="21" y="-23" width="27" height="25" rx="11"/>
+<circle class="pupil" cx="10" cy="-11" r="5.5"/><circle class="pupil" cx="38" cy="-10" r="5.5"/>
+<circle class="spark" cx="12" cy="-13" r="1.8"/><circle class="spark" cx="40" cy="-12" r="1.8"/>
+<path class="smile" d="M14,15 C22,22 34,21 40,13"/>
+</g></g></g>
+<text class="hero" x="24" y="98">Up to 7&#215; faster</text>
+<text class="note" x="26" y="126">than the PHP worker, under the same load</text>
+</svg>

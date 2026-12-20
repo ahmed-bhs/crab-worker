@@ -17,7 +17,7 @@ PHP keeps dispatching. Rust handles the messages that hurt: many at once, in a f
 
 <p align="center"><img src="docs/php-vs-rust.svg" alt="Under the same load, the PHP worker falls behind while the Rust worker keeps the queue empty" width="100%"></p>
 
-<h3 align="center">Measured</h3>
+<p align="center"><img src="docs/hero.svg" alt="A crab in racing goggles runs with a trail of lightning: up to 7× faster than the PHP worker, under the same load" width="100%"></p>
 
 <p align="center"><img src="docs/benchmarks.svg" alt="Handler waiting 20 ms, concurrency 64: Redis, PHP 402 msg/s in 1,086 MB, crab-worker 2,632 msg/s in 6 MB; RabbitMQ, PHP 381 msg/s in 1,087 MB, crab-worker 2,740 msg/s in 16 MB" width="100%"></p>
 

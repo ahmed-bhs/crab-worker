@@ -4,8 +4,11 @@ Symfony and Laravel dispatch onto one queue; crab-worker, in Rust, takes the mes
 Logos from Simple Icons (CC0), in docs/icons/. Light and dark follow the reader's theme.
 """
 
+import math
 import re
 from pathlib import Path
+
+from lightning import STYLE, bolt, flash
 
 DOCS = Path(__file__).parent
 WIDTH, HEIGHT = 960, 170
@@ -32,6 +35,16 @@ def envelope(index):
     )
 
 
+def lightning(cx, cy):
+    """Bolts leaving the logo, all around it but below, where its name is."""
+    for index, (angle, length) in enumerate(
+        [(-165, 34), (-128, 30), (-92, 26), (-52, 32), (-14, 38), (22, 30), (158, 28)]
+    ):
+        x, y = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+        path = bolt((cx + 36 * x, cy + 36 * y), (cx + (36 + length) * x, cy + (36 + length) * y), index, 6, 4)
+        yield flash(path, index * 0.67)
+
+
 def main():
     left_center, right_center = 160, 790
     body = [
@@ -50,6 +63,7 @@ def main():
         *(envelope(index) for index in range(ENVELOPES)),
         "</g>",
         # Rust side
+        *lightning(right_center, TRACK_Y),
         icon("rust", right_center - 30, TRACK_Y - 30, 60, "mono"),
         f'<text class="name strong" x="{right_center}" y="{TRACK_Y + 56}" text-anchor="middle">crab-worker</text>',
         f'<text class="caption" x="{right_center}" y="{TRACK_Y + 78}" text-anchor="middle">'
@@ -87,7 +101,7 @@ def main():
       .track, .head {{ stroke: #30363d; }}
       .mail rect {{ fill: #0d1117; stroke: #8f88e6; }}
       .mail path {{ stroke: #8f88e6; }}
-    }}"""
+    }}{STYLE}"""
     svg = (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {HEIGHT}" width="{WIDTH}" '
         f'height="{HEIGHT}" role="img" aria-label="Symfony and Laravel dispatch messages onto Redis, '
