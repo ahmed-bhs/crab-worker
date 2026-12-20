@@ -134,7 +134,7 @@ def main():
         f'<g transform="translate({BELT_FROM} 0)">',
         *(envelope(0, RUST_Y, f'class="paper mail" style="animation-delay:{-0.3 * index:.1f}s"') for index in range(5)),
         "</g>",
-        *crab.runner(WORKER_X + 6, RUST_Y - 3, 0.54),
+        *crab.runner(WORKER_X + 10, RUST_Y, 0.46),
         *rust,
         f'<text class="caption" x="{BELT_FROM}" y="{middle + 4}">Redis · RabbitMQ · PostgreSQL · MySQL</text>',
         f'<text class="small" x="18" y="{HEIGHT - 10}">One minute, sped up: {LOAD} messages per second, each '

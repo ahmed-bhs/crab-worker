@@ -178,7 +178,7 @@
 <g class="paper mail" style="animation-delay:-0.9s"><rect x="-11" y="144" width="22" height="16" rx="2"/><path d="M-11,145 L0,153 L11,145"/></g>
 <g class="paper mail" style="animation-delay:-1.2s"><rect x="-11" y="144" width="22" height="16" rx="2"/><path d="M-11,145 L0,153 L11,145"/></g>
 </g>
-<g transform="translate(674 149) scale(0.54)">
+<g transform="translate(678 152) scale(0.46)">
 <g class="bolt" style="animation-delay:-0.00s;animation-duration:2.4s"><path class="glow" d="M-64.0,-30.0 L-85.0,-39.1 L-103.1,-24.7 L-115.3,-41.3 L-140.3,-28.0 L-154.3,-42.1 L-171.9,-30.0 L-190.0,-40.5"/><path class="arc" d="M-64.0,-30.0 L-85.0,-39.1 L-103.1,-24.7 L-115.3,-41.3 L-140.3,-28.0 L-154.3,-42.1 L-171.9,-30.0 L-190.0,-40.5"/><path class="core" d="M-64.0,-30.0 L-85.0,-39.1 L-103.1,-24.7 L-115.3,-41.3 L-140.3,-28.0 L-154.3,-42.1 L-171.9,-30.0 L-190.0,-40.5"/></g>
 <g class="bolt" style="animation-delay:-0.70s;animation-duration:2.4s"><path class="glow" d="M-64.0,-6.0 L-83.0,-12.1 L-111.7,-2.2 L-129.6,-13.6 L-159.6,-3.1 L-179.0,-12.3 L-196.4,-4.5 L-225.0,-9.5"/><path class="arc" d="M-64.0,-6.0 L-83.0,-12.1 L-111.7,-2.2 L-129.6,-13.6 L-159.6,-3.1 L-179.0,-12.3 L-196.4,-4.5 L-225.0,-9.5"/><path class="core" d="M-64.0,-6.0 L-83.0,-12.1 L-111.7,-2.2 L-129.6,-13.6 L-159.6,-3.1 L-179.0,-12.3 L-196.4,-4.5 L-225.0,-9.5"/></g>
 <g class="bolt" style="animation-delay:-1.40s;animation-duration:2.4s"><path class="glow" d="M-64.0,18.0 L-84.5,13.8 L-92.9,28.9 L-111.2,14.7 L-131.4,26.1 L-150.2,15.2 L-167.1,27.0 L-180.0,21.5"/><path class="arc" d="M-64.0,18.0 L-84.5,13.8 L-92.9,28.9 L-111.2,14.7 L-131.4,26.1 L-150.2,15.2 L-167.1,27.0 L-180.0,21.5"/><path class="core" d="M-64.0,18.0 L-84.5,13.8 L-92.9,28.9 L-111.2,14.7 L-131.4,26.1 L-150.2,15.2 L-167.1,27.0 L-180.0,21.5"/></g>
@@ -189,7 +189,7 @@
 <path class="arm" d="M38,2 L62,-14"/><path class="arm" d="M-38,2 L-60,4"/>
 <path class="claw" d="M58,-12 C58,-34 78,-44 96,-36 L80,-24 L100,-20 C94,-4 70,2 58,-12 Z"/>
 <path class="claw" d="M-56,2 C-62,-16 -82,-22 -96,-12 L-82,-4 L-98,4 C-88,18 -66,16 -56,2 Z"/>
-<g class="held" transform="translate(104 -30) rotate(-8) scale(1.852)"><rect x="-11" y="-8" width="22" height="16" rx="2"/><path d="M-11,-7 L0,1 L11,-7"/></g>
+<g class="held" transform="translate(104 -30) rotate(-8) scale(2.174)"><rect x="-11" y="-8" width="22" height="16" rx="2"/><path d="M-11,-7 L0,1 L11,-7"/></g>
 <path class="shell" d="M-50,8 C-50,-26 -26,-38 0,-38 C26,-38 50,-26 50,8 C50,30 26,38 0,38 C-26,38 -50,30 -50,8 Z"/>
 <path class="shine" d="M-34,-14 C-26,-27 -12,-31 0,-31"/>
 <path class="mark" d="M-18,10 L-28,24 L-19,23 L-24,34 L-9,18 L-18,19 L-12,10 Z"/>
