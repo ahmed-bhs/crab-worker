@@ -23,7 +23,7 @@ pub(crate) fn envelope(payload: &str, attempts: u64) -> Result<Envelope, String>
     let command_name = payload["data"]["commandName"].as_str().unwrap_or_default();
     let display_name = payload["displayName"].as_str().unwrap_or(command_name);
 
-    if job != CALL_QUEUED_HANDLER {
+    if CALL_QUEUED_HANDLER != job {
         return Err(format!(
             "{display_name} is handled by {job}: crab-worker handles jobs (dispatched classes), not queued event \
              listeners or raw pushes; keep it on a PHP queue"
@@ -83,7 +83,7 @@ pub(crate) fn envelope(payload: &str, attempts: u64) -> Result<Envelope, String>
     if let Some(timeout) = payload["timeout"].as_u64() {
         headers.insert(TIMEOUT_HEADER.into(), timeout.to_string());
     }
-    if payload["failOnTimeout"].as_bool() == Some(true) {
+    if Some(true) == payload["failOnTimeout"].as_bool() {
         headers.insert(FAIL_ON_TIMEOUT_HEADER.into(), "1".into());
     }
 

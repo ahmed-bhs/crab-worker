@@ -246,7 +246,7 @@ async fn messages(transport: &AnyTransport) -> Line {
 fn messenger_config(app_dir: &Path, framework: Option<Framework>) -> Option<Line> {
     const MESSENGER: &str = "messenger";
 
-    if framework != Some(Framework::Symfony) {
+    if Some(Framework::Symfony) != framework {
         return None;
     }
     let packages = app_dir.join("config/packages");

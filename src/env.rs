@@ -98,13 +98,13 @@ fn read(dir: &Path, env: impl Fn(&str) -> Option<String>) -> Result<(Loaded, BTr
             let app_env = env("APP_ENV")
                 .or_else(|| variables.get("APP_ENV").cloned())
                 .unwrap_or_else(|| "dev".into());
-            if app_env != "test" {
+            if "test" != app_env {
                 read_file(dir.join(".env.local"), &mut variables)?;
             }
             let app_env = env("APP_ENV")
                 .or_else(|| variables.get("APP_ENV").cloned())
                 .unwrap_or_else(|| "dev".into());
-            if app_env != "local" {
+            if "local" != app_env {
                 read_file(dir.join(format!(".env.{app_env}")), &mut variables)?;
                 read_file(dir.join(format!(".env.{app_env}.local")), &mut variables)?;
             }
@@ -153,7 +153,7 @@ fn parse_php_array(path: &Path) -> Result<BTreeMap<String, String>> {
     let mut variables = BTreeMap::new();
 
     loop {
-        rest = rest.trim_start_matches(|c: char| c.is_whitespace() || c == ',');
+        rest = rest.trim_start_matches(|c: char| c.is_whitespace() || ',' == c);
         if rest.starts_with(')') || rest.starts_with(']') {
             return Ok(variables);
         }
@@ -210,7 +210,7 @@ fn dotenv_text(variables: &BTreeMap<String, String>) -> String {
                 if matches!(character, '"' | '\\' | '$') {
                     text.push('\\');
                 }
-                if character == '\n' {
+                if '\n' == character {
                     text.push_str("\\n");
                 } else {
                     text.push(character);

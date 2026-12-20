@@ -198,7 +198,7 @@ impl RedisTransport {
             .await;
 
         if let Err(error) = created
-            && error.code() != Some("BUSYGROUP")
+            && Some("BUSYGROUP") != error.code()
         {
             return Err(error).context(Service::Redis, || {
                 format!(

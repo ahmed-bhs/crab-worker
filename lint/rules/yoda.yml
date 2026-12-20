@@ -1,0 +1,20 @@
+# The constant comes first: `0 == count`, not `count == 0`.
+id: yoda-equal
+language: rust
+severity: error
+message: "Yoda style: put the constant on the left"
+rule: { pattern: $LEFT == $RIGHT }
+constraints:
+  LEFT: { not: { matches: constant } }
+  RIGHT: { matches: constant }
+fix: $RIGHT == $LEFT
+---
+id: yoda-not-equal
+language: rust
+severity: error
+message: "Yoda style: put the constant on the left"
+rule: { pattern: $LEFT != $RIGHT }
+constraints:
+  LEFT: { not: { matches: constant } }
+  RIGHT: { matches: constant }
+fix: $RIGHT != $LEFT

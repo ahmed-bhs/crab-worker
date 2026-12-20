@@ -120,7 +120,7 @@ async fn survives_a_cut(proxy: &mut Proxy, connect: impl AsyncFn() -> AnyTranspo
     let left = async {
         loop {
             let count = total(&connect().await.stats().await.unwrap());
-            if count == 0 {
+            if 0 == count {
                 break;
             }
             tokio::time::sleep(Duration::from_millis(100)).await;
@@ -249,6 +249,10 @@ async fn symfony_amqp() {
 #[tokio::test]
 #[ignore = "needs PostgreSQL: docker compose up -d"]
 async fn symfony_doctrine() {
+    let _ = tracing_subscriber::fmt()
+        .with_env_filter("crab_worker=debug")
+        .with_test_writer()
+        .try_init();
     let pool = sqlx::PgPool::connect("postgresql://postgres:postgres@127.0.0.1:5432/postgres")
         .await
         .unwrap();

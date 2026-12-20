@@ -142,13 +142,13 @@ impl Parser<'_> {
             return self.error("unexpected end");
         };
         self.at += 1;
-        if kind == b'N' {
+        if b'N' == kind {
             self.expect(b';')?;
             return Ok(Value::Null);
         }
         self.expect(b':')?;
         match kind {
-            b'b' => Ok(Value::Bool(self.number::<u8>(b';')? == 1)),
+            b'b' => Ok(Value::Bool(1 == self.number::<u8>(b';')?)),
             b'i' => Ok(Value::Number(self.number::<i64>(b';')?.into())),
             b'd' => {
                 let text = self.until(b';')?.to_owned();

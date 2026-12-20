@@ -161,7 +161,7 @@ async fn retries_then_succeeds() {
             async move {
                 let mut attempts = attempts.lock().unwrap();
                 *attempts += 1;
-                if *attempts == 1 {
+                if 1 == *attempts {
                     return Err(HandlerError::retry("database is down"));
                 }
                 Ok(())
@@ -222,7 +222,7 @@ async fn rejects_what_cannot_succeed() {
     let memory = Memory::default();
 
     let consumer = Consumer::new(memory.clone()).handle(SUM, |sum: Sum| async move {
-        if sum.b == 0 {
+        if 0 == sum.b {
             return Err(HandlerError::reject("b must not be zero"));
         }
         Ok(())
@@ -277,7 +277,7 @@ async fn a_panicking_handler_is_retried() {
                 let first = {
                     let mut attempts = attempts.lock().unwrap();
                     *attempts += 1;
-                    *attempts == 1
+                    1 == *attempts
                 };
                 assert!(!first, "bug in the handler");
                 Ok(())
@@ -392,7 +392,7 @@ async fn shutdown_gives_back_what_does_not_finish_in_time() {
         .shutdown_timeout(Duration::from_secs(20))
         .handle(SUM, |sum: Sum| async move {
             // 1 finishes while the worker waits, 2 does not.
-            let seconds = if sum.a == 1 { 10 } else { 1000 };
+            let seconds = if 1 == sum.a { 10 } else { 1000 };
             tokio::time::sleep(Duration::from_secs(seconds)).await;
             HandlerResult::Ok(())
         });

@@ -276,7 +276,7 @@ impl Inspect for LaravelDatabaseTransport {
             let raw = sql::text(&row, "payload")?;
             let attempts: i64 = row.try_get("attempts")?;
             let available_at: i64 = row.try_get("available_at")?;
-            let state = if row.try_get::<i64, _>("is_reserved")? == 1 {
+            let state = if 1 == row.try_get::<i64, _>("is_reserved")? {
                 "in progress".to_owned()
             } else if available_at > now {
                 format!("delayed until {available_at} (Unix time)")

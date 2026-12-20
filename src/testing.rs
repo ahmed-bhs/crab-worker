@@ -123,7 +123,7 @@ impl MemoryTransport {
                     let changed = transport.changed.notified();
                     {
                         let state = transport.state();
-                        if state.queue.is_empty() && state.in_flight == 0 {
+                        if state.queue.is_empty() && 0 == state.in_flight {
                             return;
                         }
                     }

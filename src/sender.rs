@@ -183,10 +183,10 @@ mod tests {
         ];
         let dsn = php_dsn(&vars).unwrap();
         let config =
-            LaravelConfig::from_dsn_and_env(&dsn, |name| (name == "REDIS_QUEUE").then(|| "jobs".into())).unwrap();
+            LaravelConfig::from_dsn_and_env(&dsn, |name| ("REDIS_QUEUE" == name).then(|| "jobs".into())).unwrap();
 
         assert_eq!(config.queue, "jobs");
-        assert!(matches!(config.driver, crate::laravel::Driver::Redis { prefix, .. } if prefix == "shop:"));
+        assert!(matches!(config.driver, crate::laravel::Driver::Redis { prefix, .. } if "shop:" == prefix));
     }
 
     #[test]

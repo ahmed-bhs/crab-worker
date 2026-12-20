@@ -99,7 +99,7 @@ async fn run(mut args: Vec<String>, app_dir: &Path, app: &crab_worker::env::Load
         return Ok(());
     }
 
-    let dsn = match args.iter().position(|arg| arg == "--dsn") {
+    let dsn = match args.iter().position(|arg| "--dsn" == arg) {
         Some(index) if index + 1 < args.len() => {
             let dsn = args.remove(index + 1);
             args.remove(index);
@@ -108,7 +108,7 @@ async fn run(mut args: Vec<String>, app_dir: &Path, app: &crab_worker::env::Load
         Some(_) => return Err(usage("--dsn needs a value: --dsn redis://localhost:6379/rust")),
         None => std::env::var("CRAB_WORKER_DSN").ok().filter(|dsn| !dsn.is_empty()),
     };
-    if args.first().is_some_and(|command| command == "check") {
+    if args.first().is_some_and(|command| "check" == command) {
         return match Box::pin(check::run(dsn, app_dir, app)).await {
             0 => Ok(()),
             code => Err(Failure::Check(code)),
@@ -121,7 +121,7 @@ async fn run(mut args: Vec<String>, app_dir: &Path, app: &crab_worker::env::Load
         )
     })?;
 
-    let save = match args.iter().position(|arg| arg == "--save") {
+    let save = match args.iter().position(|arg| "--save" == arg) {
         Some(index) if index + 1 < args.len() => {
             let dir = args.remove(index + 1);
             args.remove(index);
@@ -135,7 +135,7 @@ async fn run(mut args: Vec<String>, app_dir: &Path, app: &crab_worker::env::Load
         return Err(usage(format!("unknown command `{}`", command.unwrap_or_default())));
     }
     // Check the arguments before connecting.
-    let send = if command == Some("send") {
+    let send = if Some("send") == command {
         let (Some(class), Some(body)) = (args.get(1), args.get(2)) else {
             return Err(usage(
                 r#"send needs a PHP class and a JSON body: send 'App\Message\Sum' '{"a":1,"b":2}'"#,

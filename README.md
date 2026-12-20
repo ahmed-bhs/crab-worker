@@ -83,7 +83,7 @@ pub async fn order_placed(services: Services, message: OrderPlaced) -> HandlerRe
         .execute(&services.db)
         .await?;                                      // a database error is retried
 
-    if updated.rows_affected() == 0 {
+    if 0 == updated.rows_affected() {
         return Err(HandlerError::reject(format!("no order {}", message.order_id)));
     }
     Ok(())

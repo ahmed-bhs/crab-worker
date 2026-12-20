@@ -412,7 +412,7 @@ impl Router {
             Ran::Finished(outcome) => outcome,
             Ran::TooLong(limit) => {
                 let reason = format!("the handler was stopped, it took more than {limit:?}");
-                if envelope.header(FAIL_ON_TIMEOUT_HEADER) == Some("1") {
+                if Some("1") == envelope.header(FAIL_ON_TIMEOUT_HEADER) {
                     Err(HandlerError::reject(reason))
                 } else {
                     Err(HandlerError::retry(reason))

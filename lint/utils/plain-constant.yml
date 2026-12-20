@@ -1,0 +1,12 @@
+id: plain-constant
+language: rust
+rule:
+  any:
+    - kind: string_literal
+    - kind: raw_string_literal
+    - kind: char_literal
+    - kind: integer_literal
+    - kind: float_literal
+    - kind: boolean_literal
+    - { kind: identifier, regex: "^([A-Z][A-Z0-9_]+|None)$" }
+    - { kind: scoped_identifier, regex: "::[A-Z][A-Za-z0-9_]*$" }

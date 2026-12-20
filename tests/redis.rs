@@ -117,7 +117,7 @@ async fn retry_goes_through_the_delayed_queue() {
                         let first = {
                             let mut attempts = attempts.lock().unwrap();
                             *attempts += 1;
-                            *attempts == 1
+                            1 == *attempts
                         };
                         if first {
                             return Err(HandlerError::retry("not yet"));

@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use crab_worker::symfony::doctrine::{DoctrineOptions, DoctrineTransport};
-use crab_worker::{Consumer, HandlerError, RetryPolicy};
+use crab_worker::{Consumer, HandlerError, RetryPolicy, Transport};
 use serde::Deserialize;
 use sqlx::PgPool;
 use tokio::sync::mpsc;
@@ -148,7 +148,7 @@ async fn retries_then_rejects() {
                     async move {
                         let mut attempts = attempts.lock().unwrap();
                         *attempts += 1;
-                        if *attempts == 1 {
+                        if 1 == *attempts {
                             return Err(HandlerError::retry("not yet"));
                         }
                         Err(HandlerError::reject("never"))
@@ -221,4 +221,44 @@ async fn stopping_gives_back_the_claimed_batch() {
             .unwrap();
     assert_eq!(still_claimed, 0);
     assert_eq!(rows(&pool, table).await + *handled.lock().unwrap(), 5);
+}
+
+/// A worker can stop at any moment of a claim: before it starts, while PostgreSQL answers, or
+/// just after. No message may stay claimed.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs PostgreSQL: docker compose up -d"]
+async fn stopping_while_claiming_loses_no_message() {
+    let pool = PgPool::connect(&dsn()).await.unwrap();
+    let table = "rust_messenger_cancel";
+    symfony_table(&pool, table).await;
+    for _ in 0..3 {
+        send(&pool, table, "rust", r#"{"a":1,"b":2}"#).await;
+    }
+    let transport = DoctrineTransport::connect(&dsn(), options(table)).await.unwrap();
+
+    for round in 0..600 {
+        let moment = Duration::from_micros(round * 5);
+        let received = tokio::select! {
+            biased;
+            () = async { let start = std::time::Instant::now(); while start.elapsed() < moment { tokio::task::yield_now().await; } } => None,
+            delivery = transport.receive() => Some(delivery.unwrap()),
+        };
+        transport.close().await.unwrap();
+
+        // A claim still on its way would show up a little later.
+        if 0 == round % 20 {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        let claimed: i64 = sqlx::query_scalar(&format!("SELECT count(*) FROM {table} WHERE delivered_at IS NOT NULL"))
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        assert_eq!(claimed, i64::from(received.is_some()), "stopped after {moment:?}");
+        if let Some(delivery) = received {
+            transport
+                .retry(delivery.receipt, delivery.envelope, Duration::ZERO)
+                .await
+                .unwrap();
+        }
+    }
 }

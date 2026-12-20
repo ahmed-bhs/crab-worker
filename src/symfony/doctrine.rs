@@ -272,7 +272,13 @@ impl DoctrineTransport {
 
     /// The next claimed row, claiming a new batch when none is left.
     async fn next_claimed(&self) -> Result<Option<Delivery<DoctrineReceipt>>> {
-        let (pool, sql, claimed) = (self.pool.clone(), Arc::clone(&self.sql), Arc::clone(&self.claimed));
+        // Taken before the task starts, so that `close` waits for a claim under way.
+        let mut claimed = Arc::clone(&self.claimed).lock_owned().await;
+        if let Some(next) = claimed.pop_front() {
+            return Ok(Some(next));
+        }
+
+        let (pool, sql) = (self.pool.clone(), Arc::clone(&self.sql));
         let (queue, redeliver, batch) = (
             self.options.queue_name.clone(),
             self.options.redeliver_timeout.as_secs_f64(),
@@ -282,25 +288,24 @@ impl DoctrineTransport {
         // In its own task: if the consumer stops while a batch is being claimed, the rows still
         // reach the buffer, and `close` gives them back instead of leaving them claimed.
         let task = tokio::spawn(async move {
-            let mut claimed = claimed.lock().await;
-            if claimed.is_empty() {
-                let rows = sqlx::query(&sql.claim)
-                    .bind(&queue)
-                    .bind(redeliver)
-                    .bind(batch)
-                    .fetch_all(&pool)
-                    .await?;
-                let mut batch = rows.iter().map(delivery).collect::<Result<Vec<_>>>()?;
-                batch.sort_by_key(|delivery| delivery.receipt.id);
-                claimed.extend(batch);
-            }
-            Ok(claimed.pop_front())
+            let rows = sqlx::query(&sql.claim)
+                .bind(&queue)
+                .bind(redeliver)
+                .bind(batch)
+                .fetch_all(&pool)
+                .await?;
+            let mut batch = rows.iter().map(delivery).collect::<Result<Vec<_>>>()?;
+            batch.sort_by_key(|delivery| delivery.receipt.id);
+            claimed.extend(batch);
+            Ok::<_, Error>(())
         });
 
         match task.await {
-            Ok(next) => next,
+            // Taken out here and not in the task, whose result is lost if the consumer stops.
+            Ok(claim) => claim?,
             Err(error) => std::panic::resume_unwind(error.into_panic()),
         }
+        Ok(self.claimed.lock().await.pop_front())
     }
 
     /// Seconds until the next delayed message of the queue is due, if there is one.

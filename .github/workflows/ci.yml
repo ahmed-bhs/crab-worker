@@ -97,7 +97,7 @@ jobs:
       - run: tests/interop/laravel.sh
 
   other:
-    name: Python, GitHub Actions
+    name: Style, Python, GitHub Actions
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -107,6 +107,9 @@ jobs:
       - uses: astral-sh/ruff-action@v3
         with:
           args: format --check
+      - uses: astral-sh/setup-uv@v6
+      - name: Yoda style
+        run: uvx --from ast-grep-cli@0.51.4 ast-grep scan
       - name: actionlint
         run: |
           bash <(curl -sSf https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash)

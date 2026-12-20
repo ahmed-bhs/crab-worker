@@ -70,7 +70,7 @@ impl LaravelConfig {
     pub fn from_dsn_and_env(dsn: &str, env: impl Fn(&str) -> Option<String>) -> Result<Self> {
         let env = |name: &str| laravel_env(env(name));
         let mut dsn = Dsn::parse(dsn)?;
-        if dsn.url.scheme() != "laravel" {
+        if "laravel" != dsn.url.scheme() {
             return Err(Error::Config(format!(
                 "`{}://` is not a Laravel DSN: use laravel://redis, laravel://database or laravel://",
                 dsn.url.scheme()
@@ -145,7 +145,7 @@ fn redis_driver(env: &impl Fn(&str) -> Option<String>, dsn: &mut Dsn) -> Driver 
             format!("redis://{credentials}{host}:{port}/{database}")
         }
     };
-    if env("REDIS_QUEUE_CONNECTION").is_some_and(|connection| connection != "default") {
+    if env("REDIS_QUEUE_CONNECTION").is_some_and(|connection| "default" != connection) {
         tracing::warn!(
             "REDIS_QUEUE_CONNECTION is not `default`: crab-worker uses the default Redis connection (REDIS_HOST...)"
         );

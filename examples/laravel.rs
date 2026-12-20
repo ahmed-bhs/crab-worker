@@ -47,7 +47,7 @@ enum Priority {
 }
 
 fn send_invoice(job: &SendInvoice) -> HandlerResult {
-    if job.order_id == 13 {
+    if 13 == job.order_id {
         // Failed for good: Laravel's failed_jobs, then `php artisan queue:retry` if needed.
         return Err(HandlerError::reject(format!("order {} does not exist", job.order_id)));
     }

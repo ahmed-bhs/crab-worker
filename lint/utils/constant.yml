@@ -1,0 +1,11 @@
+id: constant
+language: rust
+rule:
+  any:
+    - matches: plain-constant
+    # Some("1"), Some(Mode::Both)
+    - kind: call_expression
+      regex: "^Some\\("
+      has:
+        field: arguments
+        has: { matches: plain-constant }

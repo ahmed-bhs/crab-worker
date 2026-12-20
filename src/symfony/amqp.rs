@@ -504,7 +504,7 @@ fn short(name: &str) -> Result<ShortString> {
 fn properties(envelope: &Envelope) -> Result<BasicProperties> {
     let mut table = FieldTable::default();
     for (name, value) in envelope.headers() {
-        if name != "Content-Type" {
+        if "Content-Type" != name {
             table.insert(short(name)?, AMQPValue::LongString(LongString::from(value.clone())));
         }
     }

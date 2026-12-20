@@ -1,0 +1,3 @@
+# House style that neither rustfmt nor clippy knows. `make fix` applies it.
+ruleDirs: [lint/rules]
+utilDirs: [lint/utils]

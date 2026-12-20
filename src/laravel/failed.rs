@@ -114,7 +114,7 @@ pub(crate) mod sql {
                     let mut out = String::with_capacity(sql.len() + 8);
                     let mut index = 0;
                     for character in sql.chars() {
-                        if character == '?' {
+                        if '?' == character {
                             index += 1;
                             let _ = write!(out, "${index}");
                         } else {
@@ -183,7 +183,7 @@ pub(crate) mod sql {
             && name.split('.').count() <= 2
             && name
                 .chars()
-                .all(|character| character.is_ascii_alphanumeric() || character == '_' || character == '.');
+                .all(|character| character.is_ascii_alphanumeric() || '_' == character || '.' == character);
         if valid {
             Ok(name.to_owned())
         } else {

@@ -208,12 +208,11 @@ async fn redis_queue_round_trip() {
     assert_eq!(next(&mut received).await.order_id, 2);
 
     eventually("the failed job is in failed_jobs", async || {
-        sqlx::query("SELECT COUNT(*) AS n FROM failed_jobs_redis")
+        1 == sqlx::query("SELECT COUNT(*) AS n FROM failed_jobs_redis")
             .fetch_one(&failed)
             .await
             .unwrap()
             .get::<i64, _>("n")
-            == 1
     })
     .await;
     stop.send(()).unwrap();
@@ -277,7 +276,7 @@ async fn redis_queue_releases_with_the_jobs_backoff() {
         let mut redis = redis.clone();
         let delayed: u64 = redis.zcard(format!("{prefix}queues:rust:delayed")).await.unwrap();
         let reserved: u64 = redis.zcard(format!("{prefix}queues:rust:reserved")).await.unwrap();
-        delayed + reserved == 0
+        0 == delayed + reserved
     })
     .await;
     stop.send(()).unwrap();
@@ -336,7 +335,7 @@ async fn database_round_trip(database: &[(&str, &str)], url: &str, jobs: &str, f
 
     // 1 succeeds; 2 fails once then succeeds; 3 is rejected.
     let (mut received, stop, worker) = spawn(transport, |job, attempt| match job.order_id {
-        2 if attempt == 1 => Some(HandlerError::retry("timeout")),
+        2 if 1 == attempt => Some(HandlerError::retry("timeout")),
         3 => Some(HandlerError::reject("order 3 was cancelled")),
         _ => None,
     });
@@ -352,8 +351,8 @@ async fn database_round_trip(database: &[(&str, &str)], url: &str, jobs: &str, f
         async move { sqlx::query(&sql).fetch_one(&pool).await.unwrap().get::<i64, _>(0) }
     };
     eventually("every job is done", async || {
-        count(format!("SELECT COUNT(*) FROM {jobs}")).await == 0
-            && count(format!("SELECT COUNT(*) FROM {failed}")).await == 1
+        0 == count(format!("SELECT COUNT(*) FROM {jobs}")).await
+            && 1 == count(format!("SELECT COUNT(*) FROM {failed}")).await
     })
     .await;
     stop.send(()).unwrap();

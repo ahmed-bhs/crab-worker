@@ -69,7 +69,7 @@ fn args() -> Args {
         Some("consume") => Mode::Consume,
         _ => Mode::Both,
     };
-    if mode != Mode::Both {
+    if Mode::Both != mode {
         args.next();
     }
     let transport = args.next().unwrap_or_else(|| "redis".into());
@@ -88,7 +88,7 @@ fn args() -> Args {
 async fn main() {
     let args = args();
 
-    if args.mode == Mode::Feed {
+    if Mode::Feed == args.mode {
         // The second number is a rate here, not a concurrency.
         match args.transport.as_str() {
             "redis" => feed_redis(args.messages, args.concurrency).await,
@@ -97,7 +97,7 @@ async fn main() {
         }
         return;
     }
-    if args.mode != Mode::Consume {
+    if Mode::Consume != args.mode {
         match args.transport.as_str() {
             "postgres" => fill_postgres(args.messages).await,
             "redis" => fill_redis(args.messages).await,
@@ -105,7 +105,7 @@ async fn main() {
             other => panic!("unknown transport `{other}`: postgres, redis or amqp"),
         }
     }
-    if args.mode == Mode::Fill {
+    if Mode::Fill == args.mode {
         println!("{:<9} {:>7} messages sent", args.transport, args.messages);
         return;
     }
