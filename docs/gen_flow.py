@@ -10,18 +10,19 @@ from pathlib import Path
 from gen_banner import icon
 
 DOCS = Path(__file__).parent
-WIDTH, HEIGHT = 960, 432
+WIDTH, HEIGHT = 960, 240
 PAD = 1
 CARD_WIDTH = 376
-APP_HEIGHT, APP_GAP = 94, 16
+APP_HEIGHT, APP_GAP = 58, 12
 RUST_HEIGHT = 2 * APP_HEIGHT + APP_GAP
 RIGHT = WIDTH - PAD - CARD_WIDTH
-ROW_Y, ROW_HEIGHT, GAP = 300, 130, 14
+ROW_Y, ROW_HEIGHT, GAP = 163, 76, 12
+BRANCH_Y = ROW_Y - 16
 
 # Per framework: its logo's class, what dispatches, the queues crab-worker reads
 APPS = [
-    ("symfony", "Symfony", "ink", "$bus->dispatch(new Sum(1, 2));", "Redis, RabbitMQ,", "PostgreSQL"),
-    ("laravel", "Laravel", "laravel", "Sum::dispatch(1, 2)->onQueue('rust');", "Redis,", "PostgreSQL, MySQL"),
+    ("symfony", "Symfony", "ink", "$bus->dispatch(new Sum(1, 2));", "Redis, RabbitMQ, PostgreSQL"),
+    ("laravel", "Laravel", "laravel", "Sum::dispatch(1, 2)->onQueue('rust');", "Redis, PostgreSQL, MySQL"),
 ]
 RUST = [
     ("code", "async fn sum(m: Sum) -> HandlerResult {"),
@@ -32,36 +33,35 @@ RUST = [
 # What the handler returns, what happens, and how: for Symfony, then for Laravel
 OUTCOMES = [
     ("done", "Ok(())", "Done", "removed", "removed"),
-    ("retry", "an error, with ?", "Retried", "your retry_strategy", "$tries and $backoff"),
-    ("failed", "HandlerError::reject", "Given up", "removed, and logged", "kept in failed_jobs"),
-    ("back", "sender.send(..)", "Back to PHP", "to save with Doctrine", "to save with Eloquent"),
+    ("retry", "Err(..)", "Retried", "your retry_strategy", "$tries and $backoff"),
+    ("failed", "reject(..)", "Given up", "removed, and logged", "kept in failed_jobs"),
+    ("back", "send(..)", "Back to PHP", "to save with Doctrine", "to save with Eloquent"),
 ]
 
 
 def code(x, y, lines):
     return [
-        f'<text class="mono {css}" x="{x}" y="{y + 20 * index}" xml:space="preserve">{escape(line)}</text>'
+        f'<text class="mono {css}" x="{x}" y="{y + 17 * index}" xml:space="preserve">{escape(line)}</text>'
         for index, (css, line) in enumerate(lines)
         if line
     ]
 
 
-def app(index, name, title, css, line, queues, more_queues):
+def app(index, name, title, css, line, queues):
     """A framework's card, and its own way to the worker."""
     y = PAD + index * (APP_HEIGHT + APP_GAP)
     left_end, middle = PAD + CARD_WIDTH, y + APP_HEIGHT / 2
     center = (left_end + RIGHT) / 2
     return [
         f'<rect class="card" x="{PAD}" y="{y}" width="{CARD_WIDTH}" height="{APP_HEIGHT}" rx="10"/>',
-        icon(name, PAD + 18, y + 16, 24, css),
-        f'<text class="title" x="{PAD + 52}" y="{y + 33}">{title}</text>',
-        *code(PAD + 18, y + 68, [("code", line)]),
+        icon(name, PAD + 16, y + 16, 26, css),
+        f'<text class="title" x="{PAD + 56}" y="{y + 24}">{title}</text>',
+        *code(PAD + 56, y + 44, [("code", line)]),
         f'<path class="wire" d="M{left_end + 12},{middle} H{RIGHT - 14}"/>',
         f'<path class="head" d="M{RIGHT - 19},{middle - 5} l6,5 l-6,5"/>',
         f'<g transform="translate({left_end + 30} {middle})"><g class="mail" style="animation-delay:{-1.3 * index}s">'
         '<rect x="-11" y="-8" width="22" height="16" rx="2"/><path d="M-11,-7 L0,1 L11,-7"/></g></g>',
-        f'<text class="note" x="{center}" y="{middle + 26}" text-anchor="middle">{queues}</text>',
-        f'<text class="note" x="{center}" y="{middle + 42}" text-anchor="middle">{more_queues}</text>',
+        f'<text class="note" x="{center}" y="{middle + 24}" text-anchor="middle">{queues}</text>',
     ]
 
 
@@ -70,16 +70,17 @@ def outcome(index, css, returned, title, symfony, laravel):
     x = PAD + index * (width + GAP)
     center = x + width / 2
     return [
-        f'<path class="wire" d="M{center:.1f},{ROW_Y - 22} V{ROW_Y - 6}"/>',
-        f'<path class="head" d="M{center - 5:.1f},{ROW_Y - 11} l5,6 l5,-6"/>',
+        f'<path class="wire" d="M{center:.1f},{BRANCH_Y} V{ROW_Y - 5}"/>',
+        f'<path class="head" d="M{center - 4:.1f},{ROW_Y - 9} l4,5 l4,-5"/>',
         f'<rect class="card" x="{x:.1f}" y="{ROW_Y}" width="{width:.1f}" height="{ROW_HEIGHT}" rx="10"/>',
-        f'<text class="mono" x="{x + 16:.1f}" y="{ROW_Y + 30}">{escape(returned)}</text>',
-        f'<circle class="{css}" cx="{x + 21:.1f}" cy="{ROW_Y + 58}" r="5"/>',
-        f'<text class="title" x="{x + 34:.1f}" y="{ROW_Y + 63}">{title}</text>',
-        icon("symfony", x + 15, ROW_Y + 77, 13, "ink"),
-        f'<text class="note" x="{x + 35:.1f}" y="{ROW_Y + 88}">{symfony}</text>',
-        icon("laravel", x + 15, ROW_Y + 98, 13, "laravel"),
-        f'<text class="note" x="{x + 35:.1f}" y="{ROW_Y + 109}">{laravel}</text>',
+        f'<circle class="{css}" cx="{x + 20:.1f}" cy="{ROW_Y + 18}" r="5"/>',
+        f'<text class="title" x="{x + 32:.1f}" y="{ROW_Y + 23}">{title}</text>',
+        f'<text class="mono comment" x="{x + width - 14:.1f}" y="{ROW_Y + 22}" text-anchor="end">'
+        f"{escape(returned)}</text>",
+        icon("symfony", x + 14, ROW_Y + 33, 13, "ink"),
+        f'<text class="note" x="{x + 32:.1f}" y="{ROW_Y + 44}">{symfony}</text>',
+        icon("laravel", x + 14, ROW_Y + 52, 13, "laravel"),
+        f'<text class="note" x="{x + 32:.1f}" y="{ROW_Y + 63}">{laravel}</text>',
     ]
 
 
@@ -87,26 +88,23 @@ def main():
     left_end, rust_center = PAD + CARD_WIDTH, RIGHT + CARD_WIDTH / 2
     width = (WIDTH - 2 * PAD - 3 * GAP) / 4
     first, last = PAD + width / 2, WIDTH - PAD - width / 2
-    branch_y = ROW_Y - 22
     body = [
         *(part for index, item in enumerate(APPS) for part in app(index, *item)),
         # The handler, the same for both
         f'<rect class="card" x="{RIGHT}" y="{PAD}" width="{CARD_WIDTH}" height="{RUST_HEIGHT}" rx="10"/>',
-        icon("rust", RIGHT + 18, PAD + 16, 24, "ink"),
-        f'<text class="title" x="{RIGHT + 52}" y="{PAD + 33}">Your handler, in Rust</text>',
-        *code(RIGHT + 18, PAD + 78, RUST),
-        f'<text class="note" x="{RIGHT + 18}" y="{PAD + RUST_HEIGHT - 20}">The same code for both frameworks</text>',
+        icon("rust", RIGHT + 16, PAD + 10, 22, "ink"),
+        f'<text class="title" x="{RIGHT + 48}" y="{PAD + 27}">Your handler, in Rust: the same for both</text>',
+        *code(RIGHT + 18, PAD + 54, RUST),
         # What comes next
-        f'<path class="wire" d="M{rust_center},{PAD + RUST_HEIGHT} V{branch_y}"/>',
-        f'<path class="wire" d="M{first:.1f},{branch_y} H{last:.1f}"/>',
-        f'<text class="note" x="{PAD}" y="{branch_y - 16}">What the handler does decides what comes next</text>',
+        f'<path class="wire" d="M{rust_center},{PAD + RUST_HEIGHT} V{BRANCH_Y}"/>',
+        f'<path class="wire" d="M{first:.1f},{BRANCH_Y} H{last:.1f}"/>',
         *(part for index, item in enumerate(OUTCOMES) for part in outcome(index, *item)),
     ]
     style = f"""
     text {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1f2328; }}
-    .title {{ font-size: 15px; font-weight: 600; }}
-    .note {{ font-size: 13px; fill: #656d76; }}
-    .mono {{ font-family: ui-monospace, Menlo, Consolas, "Liberation Mono", monospace; font-size: 13px; }}
+    .title {{ font-size: 14px; font-weight: 600; }}
+    .note {{ font-size: 12.5px; fill: #656d76; }}
+    .mono {{ font-family: ui-monospace, Menlo, Consolas, "Liberation Mono", monospace; font-size: 12.5px; }}
     .comment {{ fill: #656d76; }}
     .ink {{ fill: #1f2328; }}
     .laravel {{ fill: #ff2d20; }}

@@ -11,12 +11,13 @@ from pathlib import Path
 DOCS = Path(__file__).parent
 # RabbitMQ, 2,000 messages waiting 20 ms, concurrency 64 (docs/benchmarks.md): PHP, then Rust.
 SPEED = (381, 2740)
+SPEED_WAIT = 20
 SERIES = [("PHP", "Symfony, 64 processes"), ("Rust", "crab-worker, 64 tasks")]
 
-WIDTH, HEIGHT = 960, 330
+WIDTH, HEIGHT = 960, 188
 PANEL_WIDTH = WIDTH / 2
 PAD = 24
-TOP = 154
+TOP = 82
 ROOM = 130  # right of the bars, for their values
 
 
@@ -31,15 +32,13 @@ def bar(x, y, width, height, series):
     )
 
 
-def panel(index, title, headline, note, label_width, groups, height, gap):
+def panel(index, headline, label_width, groups, height, gap):
     """One graph; each group is a label and, per worker, the share of the width and its text."""
     x0 = index * PANEL_WIDTH + PAD
     left = x0 + label_width
     room = PANEL_WIDTH - 2 * PAD - label_width - ROOM
     parts = [
-        f'<text class="title" x="{x0}" y="66">{title}</text>',
-        f'<text class="hero" x="{x0}" y="104">{headline}</text>',
-        f'<text class="note" x="{x0}" y="128">{note}</text>',
+        f'<text class="hero" x="{x0}" y="64">{headline}</text>',
     ]
     y = TOP
     for label, bars in groups:
@@ -58,18 +57,18 @@ def panel(index, title, headline, note, label_width, groups, height, gap):
                 f'<text class="value{emphasis}" x="{left + width + 8:.1f}" y="{y + height / 2 + 5}">{text}</text>'
             )
             y += height + gap
-        y += 18 - gap
-    parts.append(f'<line class="axis" x1="{left}" x2="{left}" y1="{TOP - 6}" y2="{y - 12}"/>')
+        y += 8 - gap
+    parts.append(f'<line class="axis" x1="{left}" x2="{left}" y1="{TOP - 4}" y2="{y - 2}"/>')
     return parts
 
 
 def legend():
     parts, x = [], PAD
     for series, (name, detail) in enumerate(SERIES):
-        parts.append(f'<rect class="s{series}" x="{x}" y="18" width="14" height="14" rx="3"/>')
-        parts.append(f'<text class="note" x="{x + 22}" y="30"><tspan class="strong">{name}</tspan> · {detail}</text>')
+        parts.append(f'<rect class="s{series}" x="{x}" y="14" width="14" height="14" rx="3"/>')
+        parts.append(f'<text class="note" x="{x + 22}" y="26"><tspan class="strong">{name}</tspan> · {detail}</text>')
         x += 260
-    parts.append(f'<text class="strong" x="{WIDTH - PAD}" y="30" text-anchor="end">Both on RabbitMQ</text>')
+    parts.append(f'<text class="strong" x="{WIDTH - PAD}" y="26" text-anchor="end">Both on RabbitMQ</text>')
     return parts
 
 
@@ -85,23 +84,19 @@ def main():
     longest = max(*cpu, *(100 * mb / size for mb in memory))
     body = [
         f'<rect class="card" x="0.5" y="0.5" width="{WIDTH - 1}" height="{HEIGHT - 1}" rx="8"/>',
-        f'<line class="rule" x1="{PANEL_WIDTH}" x2="{PANEL_WIDTH}" y1="52" y2="{HEIGHT - 48}"/>',
+        f'<line class="rule" x1="{PANEL_WIDTH}" x2="{PANEL_WIDTH}" y1="46" y2="{HEIGHT - 38}"/>',
         *legend(),
         *panel(
             0,
-            "Speed",
             f"{SPEED[1] / SPEED[0]:.0f}&#215; faster",
-            "messages handled per second, start-up included",
             48,
             [("", [(value / max(SPEED), f"{value:,} msg/s") for value in SPEED])],
-            42,
-            8,
+            28,
+            5,
         ),
         *panel(
             1,
-            "CPU and memory",
             f"{cpu[0] / cpu[1]:.0f}&#215; less CPU, {memory[0] / memory[1]:.0f}&#215; less memory",
-            f"share of a small VM: {setup['cpus']} vCPUs, {setup['memory']} GB",
             76,
             [
                 ("CPU", [(value / longest, f"{value:.0f} %") for value in cpu]),
@@ -113,18 +108,18 @@ def main():
                     ],
                 ),
             ],
-            22,
-            2,
+            14,
+            1,
         ),
-        f'<text class="tick" x="{PAD}" y="{HEIGHT - 16}">Speed: 2,000 messages, each waiting 20 ms. CPU and memory: '
-        f"{setup['rate']} messages per second, each waiting {setup['wait']} ms, in a container limited to the "
-        "VM&#8217;s size.</text>",
+        f'<text class="tick" x="{PAD}" y="{HEIGHT - 14}">Speed: start-up included, {SPEED_WAIT} ms per message. '
+        "CPU and "
+        f"memory: share of a VM with {setup['cpus']} vCPUs and {setup['memory']} GB, at {setup['rate']} messages per "
+        f"second, {setup['wait']} ms each.</text>",
     ]
     style = """
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
            font-size: 13px; fill: #1f2328; }
-    .title { font-size: 12px; font-weight: 600; fill: #656d76; letter-spacing: .8px; }
-    .hero { font-size: 26px; font-weight: 700; }
+    .hero { font-size: 20px; font-weight: 700; }
     .note, .value { fill: #656d76; }
     .tick { font-size: 12px; fill: #656d76; }
     .label, .strong { font-weight: 600; fill: #1f2328; }
@@ -134,7 +129,7 @@ def main():
     .s0 { fill: #6a63c4; } .s1 { fill: #ce422b; }
     @media (prefers-color-scheme: dark) {
       text, .label, .strong { fill: #e6edf3; }
-      .title, .note, .value, .tick { fill: #8b949e; }
+      .note, .value, .tick { fill: #8b949e; }
       .value.strong { fill: #e6edf3; }
       .card, .axis, .rule { stroke: #30363d; }
       .s0 { fill: #8f88e6; } .s1 { fill: #e0603f; }
