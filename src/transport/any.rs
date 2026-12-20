@@ -34,7 +34,7 @@ pub enum AnyTransport {
     LaravelDatabase(LaravelDatabaseTransport),
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum AnyReceipt {
     #[cfg(feature = "postgres")]
     Doctrine(DoctrineReceipt),

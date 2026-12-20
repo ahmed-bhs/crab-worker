@@ -5,7 +5,7 @@
 The `crab-worker` command reads the transport without consuming anything:
 
 ```bash
-cargo install crab-worker
+cargo install --git https://github.com/ahmed-bhs/crab-worker crab-worker
 
 crab-worker stats     # reads CRAB_WORKER_DSN, and DATABASE_URL for doctrine://
 crab-worker peek 10

@@ -96,7 +96,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         })
         .run_until(async move {
             tokio::select! {
-                _ = tokio::signal::ctrl_c() => {}
+                () = crab_worker::shutdown_signal() => {}
                 () = done.notified() => {}
             }
         })

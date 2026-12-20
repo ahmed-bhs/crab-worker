@@ -8,7 +8,7 @@ publish = false
 # In your project: cargo add crab-worker --git https://github.com/ahmed-bhs/crab-worker
 crab-worker = { path = ".." }
 serde = { version = "1", features = ["derive"] }
-tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 

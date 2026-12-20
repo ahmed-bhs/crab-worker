@@ -36,9 +36,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     Consumer::new(transport)
         .handle(r"App\Message\Sum", sum)
         .concurrency(32)
-        .run_until(async {
-            tokio::signal::ctrl_c().await.ok();
-        })
+        .run_until(crab_worker::shutdown_signal())
         .await?;
 
     Ok(())

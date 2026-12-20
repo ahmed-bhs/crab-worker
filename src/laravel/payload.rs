@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use serde_json::{Value, json};
 
 use super::php;
-use crate::retry::{BACKOFF_HEADER, MAX_RETRIES_HEADER, RETRY_UNTIL_HEADER};
+use crate::retry::{BACKOFF_HEADER, FAIL_ON_TIMEOUT_HEADER, MAX_RETRIES_HEADER, RETRY_UNTIL_HEADER, TIMEOUT_HEADER};
 use crate::{Envelope, RETRY_COUNT_HEADER, TYPE_HEADER};
 
 /// Header holding the job's `uuid`, for logs and `php artisan queue:retry <uuid>`.
@@ -80,6 +80,12 @@ pub(crate) fn envelope(payload: &str, attempts: u64) -> Result<Envelope, String>
     if let Some(until) = payload["retryUntil"].as_u64() {
         headers.insert(RETRY_UNTIL_HEADER.into(), until.to_string());
     }
+    if let Some(timeout) = payload["timeout"].as_u64() {
+        headers.insert(TIMEOUT_HEADER.into(), timeout.to_string());
+    }
+    if payload["failOnTimeout"].as_bool() == Some(true) {
+        headers.insert(FAIL_ON_TIMEOUT_HEADER.into(), "1".into());
+    }
 
     Ok(Envelope::new(properties.to_string(), headers))
 }
@@ -136,7 +142,7 @@ mod tests {
             CALL_QUEUED_HANDLER,
             r"App\Jobs\Ping",
             r#"O:13:"App\Jobs\Ping":1:{s:2:"id";i:7;}"#,
-            "",
+            r#","timeout":30,"failOnTimeout":true"#,
         );
 
         let envelope = envelope(&raw, 2).unwrap();
@@ -146,6 +152,8 @@ mod tests {
         assert_eq!(envelope.retry_count(), 1);
         assert_eq!(envelope.header(MAX_RETRIES_HEADER), Some("2"));
         assert_eq!(envelope.header(BACKOFF_HEADER), Some("1,5"));
+        assert_eq!(envelope.header(TIMEOUT_HEADER), Some("30"));
+        assert_eq!(envelope.header(FAIL_ON_TIMEOUT_HEADER), Some("1"));
         assert_eq!(envelope.header(UUID_HEADER), Some("u-1"));
     }
 

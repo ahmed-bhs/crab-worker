@@ -27,7 +27,7 @@ redis = ["dep:redis", "dep:uuid"]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
-tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros", "sync", "time"] }
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros", "signal", "sync", "time"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"], optional = true }
 url = "2"
@@ -42,7 +42,7 @@ dotenvy = { version = "0.15", optional = true }
 serde_ignored = "0.1"
 
 [dev-dependencies]
-tokio = { version = "1", features = ["full"] }
+tokio = { version = "1", features = ["full", "test-util"] }
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
 [[bin]]
@@ -94,4 +94,8 @@ required-features = ["postgres", "mysql", "redis"]
 
 [[test]]
 name = "send"
+required-features = ["postgres", "amqp", "redis"]
+
+[[test]]
+name = "resilience"
 required-features = ["postgres", "amqp", "redis"]

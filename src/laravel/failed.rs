@@ -159,7 +159,10 @@ pub(crate) mod sql {
         connect_within(
             service,
             &url,
-            sqlx::any::AnyPoolOptions::new().max_connections(5).connect(&url),
+            sqlx::any::AnyPoolOptions::new()
+                .max_connections(5)
+                .acquire_timeout(crate::error::CONNECT_TIMEOUT)
+                .connect(&url),
         )
         .await
     }

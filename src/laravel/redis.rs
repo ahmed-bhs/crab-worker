@@ -4,14 +4,15 @@
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use redis::Script;
-use redis::aio::{ConnectionManager, MultiplexedConnection};
+use redis::aio::ConnectionManager;
 use tokio::sync::Mutex;
 
 use super::failed::FailedJobs;
 use super::payload;
 use super::{Driver, LaravelConfig};
-use crate::error::{Context, Service, connect_within};
+use crate::error::{Context, Service};
 use crate::inspect::{Inspect, Peeked, Stats};
+use crate::redis_link::{self, BlockingReader};
 use crate::{Delivery, Envelope, Error, Result, Transport};
 
 // Laravel's LuaScripts, unchanged.
@@ -57,7 +58,7 @@ pub struct LaravelRedisReceipt {
 
 pub struct LaravelRedisTransport {
     /// Waits on the notify list (BLPOP), away from the other commands.
-    reader: Mutex<MultiplexedConnection>,
+    reader: Mutex<BlockingReader>,
     writer: ConnectionManager,
     keys: Keys,
     retry_after: Duration,
@@ -94,10 +95,9 @@ impl LaravelRedisTransport {
         let Driver::Redis { url, prefix } = &config.driver else {
             return Err(Error::Config("this Laravel configuration is not a Redis queue".into()));
         };
-        let client = redis::Client::open(url.as_str())
-            .map_err(|error| Error::Config(format!("invalid Redis URL {}: {error}", crate::redact(url))))?;
-        let reader = connect_within(Service::Redis, url, client.get_multiplexed_async_connection()).await?;
-        let writer = connect_within(Service::Redis, url, client.get_connection_manager()).await?;
+        let client = redis_link::client(url)?;
+        let writer = redis_link::writer(&client, url).await?;
+        let reader = BlockingReader::connect(client, url).await?;
         let queue = format!("{prefix}queues:{}", config.queue);
 
         Ok(Self {
@@ -172,11 +172,7 @@ impl LaravelRedisTransport {
 
             let (Some(_job), Some(reserved)) = (job, reserved) else {
                 // Nothing yet: wait for a push notification, at most a second (delayed jobs).
-                let _: Option<(String, String)> = redis::cmd("BLPOP")
-                    .arg(&self.keys.notify)
-                    .arg(1)
-                    .query_async(&mut *self.reader.lock().await)
-                    .await?;
+                self.wait_for_push().await?;
                 continue;
             };
 
@@ -200,6 +196,13 @@ impl LaravelRedisTransport {
                 }
             }
         }
+    }
+
+    async fn wait_for_push(&self) -> Result<()> {
+        let mut command = redis::cmd("BLPOP");
+        command.arg(&self.keys.notify).arg(1);
+        let _: Option<(String, String)> = self.reader.lock().await.query(&command, Duration::from_secs(1)).await?;
+        Ok(())
     }
 
     async fn fail(&self, reserved: &str, reason: &str) -> Result<()> {

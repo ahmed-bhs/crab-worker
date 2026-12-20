@@ -7,7 +7,10 @@ use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use crab_worker::{Consumer, Delivery, Envelope, HandlerError, HandlerResult, Result, RetryPolicy, Transport};
+use crab_worker::{
+    Consumer, Delivery, Envelope, Error, FAIL_ON_TIMEOUT_HEADER, HandlerError, HandlerResult, Result, RetryPolicy,
+    Service, TIMEOUT_HEADER, Transport,
+};
 use serde::Deserialize;
 use tokio::sync::Notify;
 
@@ -24,6 +27,9 @@ struct Memory {
     outcomes: Arc<Mutex<Vec<(u32, Outcome)>>>,
     delays: Arc<Mutex<Vec<Duration>>>,
     changed: Arc<Notify>,
+    /// Errors that the next calls to `receive` and `ack` return, as a broker that restarts.
+    receive_errors: Arc<Mutex<VecDeque<Error>>>,
+    ack_errors: Arc<Mutex<VecDeque<Error>>>,
 }
 
 impl Memory {
@@ -61,6 +67,9 @@ impl Transport for Memory {
     type Receipt = (u32, Envelope);
 
     async fn receive(&self) -> Result<Delivery<(u32, Envelope)>> {
+        if let Some(error) = self.receive_errors.lock().unwrap().pop_front() {
+            return Err(error);
+        }
         loop {
             let changed = self.changed.notified();
             if let Some((id, envelope)) = self.queue.lock().unwrap().pop_front() {
@@ -74,6 +83,9 @@ impl Transport for Memory {
     }
 
     async fn ack(&self, (id, _): (u32, Envelope)) -> Result<()> {
+        if let Some(error) = self.ack_errors.lock().unwrap().pop_front() {
+            return Err(error);
+        }
         self.record(id, Outcome::Ack);
         Ok(())
     }
@@ -307,4 +319,152 @@ async fn handles_several_messages_at_once() {
     consume(&memory, consumer, 6).await;
 
     assert_eq!(running.lock().unwrap().1, 3);
+}
+
+fn lost() -> Error {
+    Error::Connect {
+        service: Service::Redis,
+        target: "redis://cache".into(),
+        source: "Connection refused".into(),
+    }
+}
+
+/// A handler that never ends.
+async fn stuck(_: Sum) -> HandlerResult {
+    std::future::pending().await
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_handler_that_takes_too_long_is_stopped_and_retried() {
+    let memory = Memory::default();
+    let consumer = Consumer::new(memory.clone())
+        .handler_timeout(Duration::from_secs(60))
+        .retry_policy(RetryPolicy {
+            max_retries: 1,
+            ..RetryPolicy::default()
+        })
+        .handle(SUM, stuck);
+
+    memory.send(1, SUM, r#"{"a":1,"b":2}"#);
+    // The paused clock counts both tries: 120 s.
+    let outcomes = {
+        let done = Arc::new(Notify::new());
+        let worker = tokio::spawn({
+            let done = Arc::clone(&done);
+            async move { consumer.run_until(async move { done.notified().await }).await }
+        });
+        tokio::time::sleep(Duration::from_secs(121)).await;
+        done.notify_one();
+        worker.await.unwrap().unwrap();
+        memory.outcomes()
+    };
+
+    assert_eq!(outcomes, vec![(1, Outcome::Retry), (1, Outcome::Reject)]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn the_timeout_of_the_message_wins() {
+    let memory = Memory::default();
+    let consumer = Consumer::new(memory.clone())
+        .handler_timeout(Duration::from_secs(3600))
+        .handle(SUM, stuck);
+
+    let headers = HashMap::from([
+        ("type".to_owned(), SUM.to_owned()),
+        (TIMEOUT_HEADER.to_owned(), "2".to_owned()),
+        (FAIL_ON_TIMEOUT_HEADER.to_owned(), "1".to_owned()),
+    ]);
+    memory
+        .queue
+        .lock()
+        .unwrap()
+        .push_back((1, Envelope::new(r#"{"a":1,"b":2}"#, headers)));
+    consume(&memory, consumer, 1).await;
+
+    assert_eq!(memory.outcomes(), vec![(1, Outcome::Reject)]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn shutdown_gives_back_what_does_not_finish_in_time() {
+    let memory = Memory::default();
+    let consumer = Consumer::new(memory.clone())
+        .concurrency(2)
+        .shutdown_timeout(Duration::from_secs(20))
+        .handle(SUM, |sum: Sum| async move {
+            // 1 finishes while the worker waits, 2 does not.
+            let seconds = if sum.a == 1 { 10 } else { 1000 };
+            tokio::time::sleep(Duration::from_secs(seconds)).await;
+            HandlerResult::Ok(())
+        });
+
+    memory.send(1, SUM, r#"{"a":1,"b":0}"#);
+    memory.send(2, SUM, r#"{"a":2,"b":0}"#);
+    let started = tokio::time::Instant::now();
+    consumer
+        .run_until(tokio::time::sleep(Duration::from_secs(1)))
+        .await
+        .unwrap();
+
+    assert_eq!(started.elapsed().as_secs(), 21);
+    assert_eq!(memory.outcomes(), vec![(1, Outcome::Ack), (2, Outcome::Retry)]);
+    assert_eq!(*memory.delays.lock().unwrap(), vec![Duration::ZERO]);
+    let queue = memory.queue.lock().unwrap();
+    assert_eq!(queue[0].1.retry_count(), 0, "an interruption is not a failed attempt");
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_lost_connection_is_tried_again() {
+    let memory = Memory::default();
+    memory.receive_errors.lock().unwrap().extend([lost(), lost(), lost()]);
+    memory.ack_errors.lock().unwrap().extend([lost(), lost()]);
+    let consumer = Consumer::new(memory.clone()).handle(SUM, |_: Sum| async { HandlerResult::Ok(()) });
+
+    memory.send(1, SUM, r#"{"a":1,"b":2}"#);
+    let started = tokio::time::Instant::now();
+    let done = Arc::new(Notify::new());
+    let worker = tokio::spawn({
+        let done = Arc::clone(&done);
+        async move { consumer.run_until(async move { done.notified().await }).await }
+    });
+    tokio::time::sleep(Duration::from_secs(30)).await;
+    done.notify_one();
+    worker.await.unwrap().unwrap();
+
+    assert_eq!(memory.outcomes(), vec![(1, Outcome::Ack)], "handled once");
+    assert!(started.elapsed() < Duration::from_secs(31));
+}
+
+#[tokio::test]
+async fn the_worker_stops_when_reconnecting_is_off_or_pointless() {
+    for (error, reconnect_for) in [
+        (lost(), Duration::ZERO),
+        (Error::Config("wrong table".into()), Duration::from_secs(60)),
+    ] {
+        let code = error.code();
+        let memory = Memory::default();
+        memory.receive_errors.lock().unwrap().push_back(error);
+
+        let result = Consumer::new(memory).reconnect_for(reconnect_for).run().await;
+
+        assert_eq!(result.unwrap_err().code(), code);
+    }
+}
+
+#[tokio::test]
+async fn a_receipt_lost_with_its_connection_is_not_tried_again() {
+    let memory = Memory::default();
+    memory
+        .ack_errors
+        .lock()
+        .unwrap()
+        .push_back(Error::ConnectionClosed(Service::RabbitMq));
+    let consumer = Consumer::new(memory.clone()).handle(SUM, |_: Sum| async { HandlerResult::Ok(()) });
+
+    memory.send(1, SUM, r#"{"a":1,"b":2}"#);
+    consumer
+        .run_until(tokio::time::sleep(Duration::from_millis(900)))
+        .await
+        .unwrap();
+
+    assert_eq!(memory.outcomes(), vec![]);
 }

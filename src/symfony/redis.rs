@@ -8,7 +8,7 @@ use std::collections::{HashSet, VecDeque};
 use std::sync::PoisonError;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use redis::aio::{ConnectionManager, MultiplexedConnection};
+use redis::aio::ConnectionManager;
 use redis::streams::{StreamId, StreamReadReply};
 use redis::{AsyncCommands, Script};
 use serde_json::{Value, json};
@@ -17,8 +17,9 @@ use tokio::time::Instant;
 
 use crate::dsn::Dsn;
 use crate::envelope::headers_from_value;
-use crate::error::{Context, Service, connect_within};
+use crate::error::{Context, Service};
 use crate::inspect::{Inspect, Peeked, Stats};
+use crate::redis_link::{self, BlockingReader};
 use crate::{Delivery, Envelope, Error, Result, Transport};
 
 /// Same moves as Symfony's: take the first due message and push its score to `claim_expiry`,
@@ -167,7 +168,7 @@ pub struct RedisTransport {
 
 /// Reads use their own connection: a blocking `XREADGROUP` would hold up the acknowledgements.
 struct Reader {
-    connection: MultiplexedConnection,
+    connection: BlockingReader,
     /// Read this consumer's pending entries (after a restart or a claim) instead of new ones.
     read_pending: bool,
     /// Where the next read of pending entries starts.
@@ -183,11 +184,9 @@ impl RedisTransport {
     /// Connects with a URL such as `redis://:secret@localhost:6379/0`, and creates the group
     /// (and the stream) if needed.
     pub async fn connect(url: &str, options: RedisOptions) -> Result<Self> {
-        let client = redis::Client::open(url)
-            .map_err(|error| Error::Config(format!("invalid Redis URL {}: {error}", crate::redact(url))))?;
-        // The plain connection first: the connection manager retries forever on an unreachable host.
-        let connection = connect_within(Service::Redis, url, client.get_multiplexed_async_connection()).await?;
-        let mut writer = connect_within(Service::Redis, url, client.get_connection_manager()).await?;
+        let client = redis_link::client(url)?;
+        let mut writer = redis_link::writer(&client, url).await?;
+        let connection = BlockingReader::connect(client, url).await?;
 
         let created: redis::RedisResult<()> = redis::cmd("XGROUP")
             .arg("CREATE")
@@ -330,7 +329,13 @@ impl RedisTransport {
         };
         command.arg("STREAMS").arg(&self.options.stream).arg(start);
 
-        let reply: Option<StreamReadReply> = command.query_async(&mut reader.connection).await?;
+        // Pending entries are answered at once, whatever the block.
+        let block = if reader.read_pending {
+            Duration::from_secs(1)
+        } else {
+            self.options.block
+        };
+        let reply: Option<StreamReadReply> = reader.connection.query(&command, block).await?;
 
         Ok(reply
             .and_then(|reply| reply.keys.into_iter().next())
@@ -341,6 +346,9 @@ impl RedisTransport {
     /// Refills the buffer, moving due delayed messages and claiming abandoned ones first.
     async fn refill(&self, reader: &mut Reader) -> Result<()> {
         if let Err(error) = self.move_due_messages().await {
+            if error.is_connection_lost() {
+                return Err(error);
+            }
             tracing::warn!(%error, "could not move the delayed messages to the stream");
         }
 
@@ -550,6 +558,47 @@ impl RedisTransport {
         self.remove(&receipt.id, self.options.delete_after_ack).await
     }
 
+    /// Puts the messages read in advance back in the delayed queue, due at once. Left pending,
+    /// another worker would only get them after `redeliver_timeout`.
+    async fn close_raw(&self) -> Result<()> {
+        let mut reader = self.reader.lock().await;
+        let mut entries: Vec<StreamId> = reader.buffer.drain(..).collect();
+
+        if reader.reading {
+            // The last read was cancelled; Redis may have answered it all the same.
+            reader.reading = false;
+            reader.read_pending = true;
+            reader.cursor = "0".into();
+            loop {
+                let pending = self.read(&mut reader).await?;
+                let Some(last) = pending.last() else { break };
+                reader.cursor.clone_from(&last.id);
+                entries.extend(pending);
+            }
+        }
+
+        let mut given_back = HashSet::new();
+        for entry in entries {
+            let handled = self
+                .in_flight
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .contains(&entry.id);
+            if handled || !given_back.insert(entry.id.clone()) {
+                continue;
+            }
+            if let Some(envelope) = entry
+                .get::<String>("message")
+                .and_then(|message| parse_message(&message))
+            {
+                self.retry_raw(RedisReceipt { id: entry.id }, envelope, Duration::ZERO)
+                    .await?;
+            }
+        }
+
+        Ok(())
+    }
+
     async fn reject_raw(&self, receipt: RedisReceipt) -> Result<()> {
         self.remove(&receipt.id, self.options.delete_after_reject).await
     }
@@ -590,6 +639,12 @@ impl Transport for RedisTransport {
         let id = receipt.id.clone();
         self.reject_raw(receipt).await.context(Service::Redis, || {
             format!("reject entry {id} of the stream \"{}\"", self.options.stream)
+        })
+    }
+
+    async fn close(&self) -> Result<()> {
+        self.close_raw().await.context(Service::Redis, || {
+            format!("give back the messages read from \"{}\"", self.options.stream)
         })
     }
 }

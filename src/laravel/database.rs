@@ -112,19 +112,25 @@ impl LaravelDatabaseTransport {
     /// Adds a job, as `dispatch()` on a database queue does.
     pub async fn send(&self, envelope: &Envelope) -> Result<()> {
         let payload = payload::from_envelope(envelope, now().unsigned_abs(), false).map_err(Error::Config)?;
-        self.insert(&payload, 0, now())
+        self.insert(&self.pool, &payload, 0, now())
             .await
             .context(self.service, || format!("insert a job into {}", self.table))
     }
 
-    async fn insert(&self, payload: &str, attempts: i64, available_at: i64) -> Result<()> {
+    async fn insert(
+        &self,
+        executor: impl sqlx::Executor<'_, Database = sqlx::Any>,
+        payload: &str,
+        attempts: i64,
+        available_at: i64,
+    ) -> Result<()> {
         sqlx::query(&self.sql.insert)
             .bind(&self.queue)
             .bind(payload)
             .bind(attempts)
             .bind(available_at)
             .bind(now())
-            .execute(&self.pool)
+            .execute(executor)
             .await?;
         Ok(())
     }
@@ -210,8 +216,19 @@ impl Transport for LaravelDatabaseTransport {
         let id = receipt.id;
         let available_at = now() + i64::try_from(delay.as_secs()).unwrap_or(i64::MAX / 2);
         async {
-            self.delete(id).await?;
-            self.insert(&receipt.payload, receipt.attempts, available_at).await
+            // Both or none: a connection lost in between must not lose the job.
+            let mut transaction = self.pool.begin().await?;
+            let deleted = sqlx::query(&self.sql.delete)
+                .bind(id)
+                .execute(&mut *transaction)
+                .await?;
+            // No row: already released, by a first try whose answer was lost.
+            if deleted.rows_affected() > 0 {
+                self.insert(&mut *transaction, &receipt.payload, receipt.attempts, available_at)
+                    .await?;
+            }
+            transaction.commit().await?;
+            Ok::<_, Error>(())
         }
         .await
         .context(self.service, || {

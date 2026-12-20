@@ -25,7 +25,7 @@
 //! Consumer::new(transport)
 //!     .handle(r"App\Message\Sum", sum)
 //!     .concurrency(32)
-//!     .run_until(async { tokio::signal::ctrl_c().await.ok(); })
+//!     .run_until(crab_worker::shutdown_signal())
 //!     .await?;
 //! # Ok(())
 //! # }
@@ -48,8 +48,11 @@ mod inspect;
 #[cfg(any(feature = "postgres", feature = "mysql", feature = "redis"))]
 pub mod laravel;
 mod message;
+#[cfg(feature = "redis")]
+mod redis_link;
 mod retry;
 mod sender;
+mod shutdown;
 #[cfg(any(feature = "postgres", feature = "amqp", feature = "redis"))]
 pub mod symfony;
 pub mod testing;
@@ -62,10 +65,11 @@ pub use handler::{BoxError, HandlerError, HandlerResult};
 pub use inspect::{Inspect, Peeked, Stats};
 pub use message::Message;
 pub use retry::{
-    BACKOFF_HEADER, MAX_RETRIES_ENV, MAX_RETRIES_HEADER, RETRY_DELAY_ENV, RETRY_MAX_DELAY_ENV, RETRY_MULTIPLIER_ENV,
-    RETRY_UNTIL_HEADER, RetryPolicy,
+    BACKOFF_HEADER, FAIL_ON_TIMEOUT_HEADER, MAX_RETRIES_ENV, MAX_RETRIES_HEADER, RETRY_DELAY_ENV, RETRY_MAX_DELAY_ENV,
+    RETRY_MULTIPLIER_ENV, RETRY_UNTIL_HEADER, RetryPolicy, TIMEOUT_HEADER,
 };
 pub use sender::Sender;
+pub use shutdown::shutdown_signal;
 #[cfg(any(feature = "postgres", feature = "mysql", feature = "amqp", feature = "redis"))]
 pub use transport::any::{AnyTransport, connect};
 pub use transport::{Delivery, Transport};

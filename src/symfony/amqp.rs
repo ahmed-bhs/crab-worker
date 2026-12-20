@@ -123,9 +123,23 @@ impl AmqpOptions {
     }
 }
 
-/// Acknowledges one delivery.
+/// Acknowledges one delivery, on the channel it came from.
+#[derive(Clone)]
 pub struct AmqpReceipt {
     acker: Acker,
+    channel: Channel,
+}
+
+impl AmqpReceipt {
+    /// `RabbitMQ` requeues what a lost channel had not acknowledged: nothing can, or needs to,
+    /// be done with this receipt then.
+    fn lost(&self) -> Result<()> {
+        if self.channel.status().connected() {
+            Ok(())
+        } else {
+            Err(Error::ConnectionClosed(Service::RabbitMq))
+        }
+    }
 }
 
 impl std::fmt::Debug for AmqpReceipt {
@@ -144,13 +158,18 @@ impl std::fmt::Debug for AmqpTransport {
 
 pub struct AmqpTransport {
     /// Started on the first `receive`, so that inspecting the queue consumes nothing.
-    consumer: Mutex<Option<lapin::Consumer>>,
-    channel: Channel,
+    consumer: Mutex<Option<(Channel, lapin::Consumer)>>,
+    link: Mutex<Link>,
+    uri: String,
+    options: AmqpOptions,
     queue: String,
     exchange: String,
     /// The exchange is declared and bound to the queue before the first send.
     exchange_ready: tokio::sync::OnceCell<()>,
-    consumer_tag: String,
+}
+
+struct Link {
+    channel: Channel,
     // Kept so that the connection stays open.
     _connection: Connection,
 }
@@ -158,6 +177,30 @@ pub struct AmqpTransport {
 impl AmqpTransport {
     /// Connects with a URI such as `amqp://guest:guest@localhost:5672/%2f`.
     pub async fn connect(uri: &str, options: AmqpOptions) -> Result<Self> {
+        Ok(Self {
+            consumer: Mutex::new(None),
+            link: Mutex::new(Link::open(uri, &options).await?),
+            uri: uri.to_owned(),
+            queue: options.queue.clone(),
+            exchange: options.exchange.clone(),
+            exchange_ready: tokio::sync::OnceCell::new(),
+            options,
+        })
+    }
+
+    /// The channel, on a new connection if the last one was lost.
+    async fn channel(&self) -> Result<Channel> {
+        let mut link = self.link.lock().await;
+        if !link.channel.status().connected() {
+            *link = Link::open(&self.uri, &self.options).await?;
+            tracing::info!(queue = self.queue, "connected to RabbitMQ again");
+        }
+        Ok(link.channel.clone())
+    }
+}
+
+impl Link {
+    async fn open(uri: &str, options: &AmqpOptions) -> Result<Self> {
         let connection = connect_within(
             Service::RabbitMq,
             uri,
@@ -196,12 +239,7 @@ impl AmqpTransport {
         }
 
         Ok(Self {
-            consumer: Mutex::new(None),
             channel,
-            queue: options.queue,
-            exchange: options.exchange,
-            exchange_ready: tokio::sync::OnceCell::new(),
-            consumer_tag: options.consumer_tag,
             _connection: connection,
         })
     }
@@ -220,9 +258,10 @@ impl AmqpTransport {
     /// Publishes a message to the exchange of the DSN, as Symfony's AMQP sender does. The first
     /// send declares the exchange (fanout, durable, Symfony's defaults) and binds the queue to it.
     pub async fn send(&self, envelope: &Envelope) -> Result<()> {
+        let channel = self.channel().await?;
         self.exchange_ready
             .get_or_try_init(|| async {
-                self.channel
+                channel
                     .exchange_declare(
                         &self.exchange,
                         lapin::ExchangeKind::Fanout,
@@ -233,7 +272,7 @@ impl AmqpTransport {
                         FieldTable::default(),
                     )
                     .await?;
-                self.channel
+                channel
                     .queue_bind(
                         &self.queue,
                         &self.exchange,
@@ -252,7 +291,7 @@ impl AmqpTransport {
                 )
             })?;
 
-        self.channel
+        channel
             .basic_publish(
                 &self.exchange,
                 "",
@@ -276,7 +315,8 @@ impl AmqpTransport {
 impl Inspect for AmqpTransport {
     async fn stats(&self) -> Result<Stats> {
         let queue = self
-            .channel
+            .channel()
+            .await?
             .queue_declare(
                 &self.queue,
                 QueueDeclareOptions {
@@ -307,26 +347,35 @@ impl Inspect for AmqpTransport {
 impl AmqpTransport {
     async fn receive_raw(&self) -> Result<Delivery<AmqpReceipt>> {
         let mut consumer = self.consumer.lock().await;
-        if consumer.is_none() {
-            let started = self
-                .channel
-                .basic_consume(
-                    &self.queue,
-                    &self.consumer_tag,
-                    BasicConsumeOptions::default(),
-                    FieldTable::default(),
-                )
-                .await?;
-            *consumer = Some(started);
-        }
-
-        let delivery = match consumer.as_mut().map(StreamExt::next) {
-            Some(next) => match next.await {
-                Some(delivery) => delivery?,
-                None => return Err(Error::ConnectionClosed(Service::RabbitMq)),
-            },
-            None => return Err(Error::ConnectionClosed(Service::RabbitMq)),
+        let (channel, deliveries) = match &mut *consumer {
+            Some(started) => started,
+            none => {
+                let channel = self.channel().await?;
+                let deliveries = channel
+                    .basic_consume(
+                        &self.queue,
+                        &self.options.consumer_tag,
+                        BasicConsumeOptions::default(),
+                        FieldTable::default(),
+                    )
+                    .await?;
+                none.insert((channel, deliveries))
+            }
         };
+
+        let delivery = match deliveries.next().await {
+            Some(Ok(delivery)) => delivery,
+            // The next call consumes again, on a new connection if this one was lost.
+            Some(Err(error)) => {
+                *consumer = None;
+                return Err(error.into());
+            }
+            None => {
+                *consumer = None;
+                return Err(Error::ConnectionClosed(Service::RabbitMq));
+            }
+        };
+        let channel = channel.clone();
 
         let headers = headers(&delivery.properties);
         let body = match String::from_utf8(delivery.data) {
@@ -336,11 +385,15 @@ impl AmqpTransport {
 
         Ok(Delivery {
             envelope: Envelope::new(body, headers),
-            receipt: AmqpReceipt { acker: delivery.acker },
+            receipt: AmqpReceipt {
+                acker: delivery.acker,
+                channel,
+            },
         })
     }
 
     async fn ack_raw(&self, receipt: AmqpReceipt) -> Result<()> {
+        receipt.lost()?;
         receipt.acker.ack(BasicAckOptions::default()).await?;
 
         Ok(())
@@ -350,8 +403,11 @@ impl AmqpTransport {
         // RabbitMQ cannot delay a message by itself: wait here, the original stays unacknowledged
         // meanwhile, then publish the updated copy to the queue and acknowledge the original.
         tokio::time::sleep(delay).await;
+        // Checked before publishing: RabbitMQ already requeued the original of a lost channel.
+        receipt.lost()?;
 
-        self.channel
+        receipt
+            .channel
             .basic_publish(
                 "",
                 &self.queue,
@@ -368,6 +424,7 @@ impl AmqpTransport {
     }
 
     async fn reject_raw(&self, receipt: AmqpReceipt) -> Result<()> {
+        receipt.lost()?;
         // Not requeued: it goes to the dead letter exchange if the queue has one.
         receipt.acker.reject(BasicRejectOptions { requeue: false }).await?;
 

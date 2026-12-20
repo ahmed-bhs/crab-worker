@@ -8,6 +8,11 @@ pub const MAX_RETRIES_HEADER: &str = "X-Crab-Worker-Max-Retries";
 pub const BACKOFF_HEADER: &str = "X-Crab-Worker-Backoff";
 /// No retry after this Unix time, in seconds: Laravel's `retryUntil()`.
 pub const RETRY_UNTIL_HEADER: &str = "X-Crab-Worker-Retry-Until";
+/// Longest time for this message, in seconds, 0 for no limit, over
+/// [`Consumer::handler_timeout`](crate::Consumer::handler_timeout): Laravel's `$timeout`.
+pub const TIMEOUT_HEADER: &str = "X-Crab-Worker-Timeout";
+/// Set to `1`, a message that takes too long is rejected, not retried: Laravel's `$failOnTimeout`.
+pub const FAIL_ON_TIMEOUT_HEADER: &str = "X-Crab-Worker-Fail-On-Timeout";
 
 /// How failed messages are retried. The defaults are Symfony's.
 ///

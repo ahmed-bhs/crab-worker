@@ -116,7 +116,8 @@ impl Error {
                  password of the DSN (docker compose up -d starts the local ones)"
             }
             Self::ConnectionClosed(_) => {
-                "the broker restarted or dropped the connection: the worker exits so that its supervisor restarts it"
+                "the broker restarted or dropped the connection; the worker connects again by itself, and stops if \
+                 the broker stays away"
             }
             Self::Unsupported(_) => "use the alternative given in the message",
             Self::Json(_) => {
@@ -126,6 +127,24 @@ impl Error {
             _ => {
                 "the broker refused or lost the operation; if it keeps failing, check its logs and its free disk and memory"
             }
+        }
+    }
+
+    /// The broker or the database is unreachable, restarting, or dropped the connection: the same
+    /// operation may work in a moment. False for what waiting does not fix, such as a missing
+    /// table or a wrong option.
+    #[must_use]
+    pub fn is_connection_lost(&self) -> bool {
+        match self {
+            Self::Connect { .. } | Self::ConnectionClosed(_) => true,
+            Self::Transport { source, .. } => is_lost(&**source),
+            #[cfg(any(feature = "postgres", feature = "mysql"))]
+            Self::Database(source) => is_lost(source),
+            #[cfg(feature = "amqp")]
+            Self::Amqp(source) => is_lost(source),
+            #[cfg(feature = "redis")]
+            Self::Redis(source) => is_lost(source),
+            _ => false,
         }
     }
 
@@ -159,6 +178,44 @@ impl Error {
             source: source.into(),
         }
     }
+}
+
+fn is_lost(source: &(dyn std::error::Error + Send + Sync + 'static)) -> bool {
+    #[cfg(any(feature = "postgres", feature = "mysql"))]
+    if let Some(error) = source.downcast_ref::<sqlx::Error>() {
+        return match error {
+            sqlx::Error::Io(_) | sqlx::Error::PoolTimedOut | sqlx::Error::WorkerCrashed => true,
+            // SQLSTATE: connection exceptions, server stopping or starting, too many connections.
+            sqlx::Error::Database(error) => error
+                .code()
+                .is_some_and(|code| code.starts_with("08") || matches!(&*code, "57P01" | "57P02" | "57P03" | "53300")),
+            _ => false,
+        };
+    }
+    #[cfg(feature = "amqp")]
+    if let Some(error) = source.downcast_ref::<lapin::Error>() {
+        return matches!(
+            error,
+            lapin::Error::IOError(_)
+                | lapin::Error::InvalidChannelState(_)
+                | lapin::Error::InvalidConnectionState(_)
+                | lapin::Error::MissingHeartbeatError
+        );
+    }
+    #[cfg(feature = "redis")]
+    if let Some(error) = source.downcast_ref::<redis::RedisError>() {
+        use redis::ErrorKind;
+        return matches!(
+            error.kind(),
+            ErrorKind::IoError
+                | ErrorKind::BusyLoadingError
+                | ErrorKind::MasterDown
+                | ErrorKind::ReadOnly
+                | ErrorKind::TryAgain
+        );
+    }
+    let _ = source;
+    false
 }
 
 /// How long a connection may take before the broker counts as unreachable.

@@ -79,7 +79,9 @@ tests/fixtures` and test them with `crab_worker::testing::assert_decodes` (see
 | `$tries`                       | retries: `$tries - 1`, over `.retry_policy()`                |
 | `$backoff`, `backoff()`        | delays between retries                                       |
 | `retryUntil()`                 | no retry after that time                                     |
-| `$timeout`, `$maxExceptions`, `$failOnTimeout`, middlewares, `failed()` | not applied |
+| `$timeout`                     | the handler is stopped after it, over `.handler_timeout()`; keep it under `retry_after` |
+| `$failOnTimeout`               | a job that takes too long is not retried                     |
+| `$maxExceptions`, middlewares, `failed()` | not applied                                       |
 
 Not supported, moved to `failed_jobs` with the reason: closures, `ShouldBeEncrypted` jobs, chains,
 batches, queued listeners, mail and notifications. Keep those on a PHP queue.

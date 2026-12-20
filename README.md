@@ -104,8 +104,8 @@ production, compile once, in your CI or a Docker image, and deploy the result:
 cargo build --release      # gives one file: target/release/worker
 ```
 
-The server runs that file as it is, without Rust or PHP. Build it on the same system as the server, or an
-older one (same CPU architecture, same or older glibc).
+The server runs that file as it is, without Rust or PHP. With systemd, Docker or Kubernetes:
+[docs/deployment.md](docs/deployment.md).
 
 > [!TIP]
 > The worker reads the PHP app's `.env` files itself, retries included: nothing is configured twice.
@@ -115,6 +115,8 @@ older one (same CPU architecture, same or older glibc).
 - **Same rules as PHP.** Ack on success; retries follow Symfony's `retry_strategy` or the job's
   `$tries` and `$backoff`; `HandlerError::reject` never retries; Laravel failures go to `failed_jobs`.
 - **Nothing lost.** A worker that dies mid-message leaves it to the next one.
+- **Clean stops.** On SIGTERM it finishes what it is doing, then gives back what takes too long.
+- **Survives restarts of the broker.** It connects again by itself; a stuck handler has a time limit.
 - **Both ways.** `Sender` sends messages back to PHP, for Doctrine or Eloquent to persist.
 - **Easy to look into.** `crab-worker stats`, `crab-worker peek 10`.
 
@@ -132,6 +134,7 @@ Rust 1.88+, and either:
 | [Symfony](docs/symfony.md)           | Configuration, retries, contract tests     |
 | [Laravel](docs/laravel.md)           | Configuration, PHP types in Rust, limits   |
 | [Handlers](docs/handlers.md)         | Where code goes, the database, tests       |
+| [Deployment](docs/deployment.md)     | systemd, Docker, Kubernetes, time limits   |
 | [Debugging](docs/debugging.md)       | `stats`, `peek`, logs                      |
 | [Errors](docs/errors.md)             | Error and exit codes                       |
 | [Benchmarks](docs/benchmarks.md)     | Full results, and how to run them          |

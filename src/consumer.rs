@@ -3,14 +3,19 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use serde::de::DeserializeOwned;
-use tokio::sync::Semaphore;
+use tokio::sync::{Semaphore, watch};
 use tokio::task::JoinSet;
 
 use crate::envelope::normalize_type;
+use crate::retry::{FAIL_ON_TIMEOUT_HEADER, RETRY_UNTIL_HEADER, TIMEOUT_HEADER};
 use crate::{Delivery, Envelope, HandlerError, HandlerResult, Message, Result, RetryPolicy, Transport};
+
+mod run;
+
+use run::{CONNECTED_AFTER, LAST_MOMENTS, Outage, Ran, Stop, panic_message, run_handler, settle};
 
 type BoxFuture = Pin<Box<dyn Future<Output = HandlerResult> + Send>>;
 type Route = Arc<dyn Fn(Envelope) -> BoxFuture + Send + Sync>;
@@ -29,12 +34,15 @@ pub struct Consumer<T: Transport> {
     transport: Arc<T>,
     router: Router,
     concurrency: usize,
+    shutdown_timeout: Option<Duration>,
 }
 
 struct Router {
     routes: HashMap<String, Route>,
     fallback: Option<Route>,
     retry: RetryPolicy,
+    handler_timeout: Option<Duration>,
+    reconnect_for: Duration,
     counts: Counts,
 }
 
@@ -44,6 +52,7 @@ struct Counts {
     handled: AtomicU64,
     retried: AtomicU64,
     rejected: AtomicU64,
+    given_back: AtomicU64,
 }
 
 impl<T: Transport + std::fmt::Debug> std::fmt::Debug for Consumer<T> {
@@ -57,6 +66,9 @@ impl<T: Transport + std::fmt::Debug> std::fmt::Debug for Consumer<T> {
             .field("fallback", &self.router.fallback.is_some())
             .field("retry", &self.router.retry)
             .field("concurrency", &self.concurrency)
+            .field("handler_timeout", &self.router.handler_timeout)
+            .field("shutdown_timeout", &self.shutdown_timeout)
+            .field("reconnect_for", &self.router.reconnect_for)
             .finish()
     }
 }
@@ -69,9 +81,12 @@ impl<T: Transport> Consumer<T> {
                 routes: HashMap::new(),
                 fallback: None,
                 retry: RetryPolicy::default(),
+                handler_timeout: None,
+                reconnect_for: Duration::from_secs(60),
                 counts: Counts::default(),
             },
             concurrency: 1,
+            shutdown_timeout: None,
         }
     }
 
@@ -186,35 +201,58 @@ impl<T: Transport> Consumer<T> {
         self
     }
 
+    /// How long a handler may take. After that it is stopped, at its next `.await`, and the
+    /// message is retried like any failure. Default: no limit. Laravel's `$timeout` and
+    /// `$failOnTimeout` win for their job.
+    ///
+    /// Keep it under the time after which the transport gives the message to another worker:
+    /// `redeliver_timeout` in Symfony (1 hour), `retry_after` in Laravel (90 s).
+    #[must_use]
+    pub fn handler_timeout(mut self, timeout: Duration) -> Self {
+        self.router.handler_timeout = Some(timeout);
+        self
+    }
+
+    /// How long to wait for the messages being handled when the worker is asked to stop. After
+    /// that their handlers are stopped, and the messages given back for another worker to handle
+    /// at once. Default: no limit.
+    ///
+    /// Keep it under the time the supervisor allows before it kills the process: 10 s with
+    /// `docker stop`, 30 s with Kubernetes, 90 s with systemd, unless configured.
+    #[must_use]
+    pub fn shutdown_timeout(mut self, timeout: Duration) -> Self {
+        self.shutdown_timeout = Some(timeout);
+        self
+    }
+
+    /// How long to keep trying when the broker restarts or the connection is lost. After that
+    /// [`run_until`](Self::run_until) returns the error. Default: 1 minute;
+    /// [`Duration::ZERO`] never tries again.
+    #[must_use]
+    pub fn reconnect_for(mut self, duration: Duration) -> Self {
+        self.router.reconnect_for = duration;
+        self
+    }
+
     /// Consumes until the transport fails.
     pub async fn run(self) -> Result<()> {
         self.run_until(std::future::pending()).await
     }
 
-    /// Consumes until `shutdown` completes, then waits for the messages being handled.
+    /// Consumes until `shutdown` completes, then waits for the messages being handled, at most
+    /// [`shutdown_timeout`](Self::shutdown_timeout). Pass
+    /// [`shutdown_signal()`](crate::shutdown_signal) to stop on SIGTERM and Ctrl+C.
     ///
-    /// Returns the transport's error if receiving fails; the caller decides whether to reconnect
-    /// or to exit and let a supervisor restart the worker.
+    /// Returns the transport's error if receiving fails, or still fails after
+    /// [`reconnect_for`](Self::reconnect_for) when the connection was lost: exit then, and let
+    /// the supervisor restart the worker.
     pub async fn run_until(self, shutdown: impl Future<Output = ()>) -> Result<()> {
         let semaphore = Arc::new(Semaphore::new(self.concurrency));
-        let mut message_types: Vec<&str> = self.router.routes.keys().map(String::as_str).collect();
-        message_types.sort_unstable();
-        tracing::info!(
-            message_types = %message_types.join(", "),
-            fallback = self.router.fallback.is_some(),
-            concurrency = self.concurrency,
-            max_retries = self.router.retry.max_retries,
-            "worker started: handling {} message type(s), {} at a time",
-            message_types.len(),
-            self.concurrency,
-        );
-        if message_types.is_empty() && self.router.fallback.is_none() {
-            tracing::warn!(
-                "no handler registered: every message will be rejected. Add one with .route(..) or .handle(..)"
-            );
-        }
+        self.log_start();
         let router = Arc::new(self.router);
         let mut tasks = JoinSet::new();
+        let (stop_now, stop) = watch::channel(false);
+        let mut outage: Option<Outage> = None;
         tokio::pin!(shutdown);
 
         let result = loop {
@@ -232,12 +270,30 @@ impl<T: Transport> Consumer<T> {
                 },
             };
 
+            let receiving_since = tokio::time::Instant::now();
             let delivery = tokio::select! {
                 biased;
                 () = &mut shutdown => break Ok(()),
                 delivery = self.transport.receive() => match delivery {
-                    Ok(delivery) => delivery,
+                    Ok(delivery) => {
+                        if let Some(outage) = outage.take() {
+                            tracing::info!("receiving messages again, {:?} after the first error", outage.since.elapsed());
+                        }
+                        delivery
+                    }
                     Err(error) => {
+                        if receiving_since.elapsed() > CONNECTED_AFTER {
+                            outage = None;
+                        }
+                        let outage = outage.get_or_insert_with(Outage::start);
+                        if let Some(wait) = outage.next_wait(&error, router.reconnect_for) {
+                            tracing::warn!(code = error.code(), "connection lost, trying again in {wait:?}: {error}");
+                            tokio::select! {
+                                biased;
+                                () = &mut shutdown => break Ok(()),
+                                () = tokio::time::sleep(wait) => continue,
+                            }
+                        }
                         tracing::error!(
                             code = error.code(),
                             exit_code = error.exit_code(),
@@ -251,28 +307,26 @@ impl<T: Transport> Consumer<T> {
 
             let transport = Arc::clone(&self.transport);
             let router = Arc::clone(&router);
+            let stop = Stop(stop.clone());
             tasks.spawn(async move {
-                router.process(&*transport, delivery).await;
+                router.process(&*transport, delivery, stop).await;
                 drop(permit);
             });
         };
 
-        while let Some(finished) = tasks.try_join_next() {
-            log_task_failure(finished);
-        }
-        if !tasks.is_empty() {
-            tracing::info!("stopping: waiting for the {} message(s) being handled", tasks.len());
-        }
-        while let Some(finished) = tasks.join_next().await {
-            log_task_failure(finished);
-        }
+        finish(&mut tasks, self.shutdown_timeout, &stop_now).await;
 
-        if let Err(error) = self.transport.close().await {
-            tracing::error!(
+        match tokio::time::timeout(LAST_MOMENTS, self.transport.close()).await {
+            Ok(Ok(())) => {}
+            Ok(Err(error)) => tracing::error!(
                 code = error.code(),
                 "could not give back the messages received in advance; they will be delivered again after the \
                  transport's redeliver timeout: {error}"
-            );
+            ),
+            Err(_elapsed) => tracing::error!(
+                "the broker did not take back the messages received in advance; they will be delivered again \
+                 after the transport's redeliver timeout"
+            ),
         }
 
         let counts = &router.counts;
@@ -280,15 +334,68 @@ impl<T: Transport> Consumer<T> {
             handled = counts.handled.load(Ordering::Relaxed),
             retried = counts.retried.load(Ordering::Relaxed),
             rejected = counts.rejected.load(Ordering::Relaxed),
+            given_back = counts.given_back.load(Ordering::Relaxed),
             "worker stopped"
         );
 
         result
     }
+
+    fn log_start(&self) {
+        let mut message_types: Vec<&str> = self.router.routes.keys().map(String::as_str).collect();
+        message_types.sort_unstable();
+        tracing::info!(
+            message_types = %message_types.join(", "),
+            fallback = self.router.fallback.is_some(),
+            concurrency = self.concurrency,
+            max_retries = self.router.retry.max_retries,
+            "worker started: handling {} message type(s), {} at a time",
+            message_types.len(),
+            self.concurrency,
+        );
+        if message_types.is_empty() && self.router.fallback.is_none() {
+            tracing::warn!(
+                "no handler registered: every message will be rejected. Add one with .route(..) or .handle(..)"
+            );
+        }
+    }
+}
+
+/// Waits for the messages being handled; past `shutdown_timeout`, has their handlers stopped.
+async fn finish(tasks: &mut JoinSet<()>, shutdown_timeout: Option<Duration>, stop_now: &watch::Sender<bool>) {
+    while let Some(finished) = tasks.try_join_next() {
+        log_task_failure(finished);
+    }
+    if !tasks.is_empty() {
+        tracing::info!("stopping: waiting for the {} message(s) being handled", tasks.len());
+    }
+    let mut time_left = std::pin::pin!(async {
+        match shutdown_timeout {
+            Some(timeout) => tokio::time::sleep(timeout).await,
+            None => std::future::pending().await,
+        }
+    });
+    loop {
+        tokio::select! {
+            biased;
+            finished = tasks.join_next() => match finished {
+                Some(finished) => log_task_failure(finished),
+                None => break,
+            },
+            () = &mut time_left, if !*stop_now.borrow() => {
+                tracing::warn!(
+                    "{} message(s) still being handled after {:?}: stopping them and giving them back",
+                    tasks.len(),
+                    shutdown_timeout.unwrap_or_default(),
+                );
+                stop_now.send_replace(true);
+            }
+        }
+    }
 }
 
 impl Router {
-    async fn process<T: Transport>(&self, transport: &T, delivery: Delivery<T::Receipt>) {
+    async fn process<T: Transport>(&self, transport: &T, delivery: Delivery<T::Receipt>, mut stop: Stop) {
         let Delivery { envelope, receipt } = delivery;
         let message_type = envelope
             .message_type()
@@ -298,34 +405,28 @@ impl Router {
         let retries = envelope.retry_count();
         let attempt = retries + 1;
         let policy = self.retry.for_envelope(&envelope);
-        let retry_deadline_passed = envelope
-            .header(crate::retry::RETRY_UNTIL_HEADER)
-            .and_then(|until| until.parse::<u64>().ok())
-            .is_some_and(|until| {
-                std::time::SystemTime::now()
-                    .duration_since(std::time::UNIX_EPOCH)
-                    .is_ok_and(|now| now.as_secs() >= until)
-            });
+        let retry_deadline_passed = retry_deadline_passed(&envelope);
         let started = Instant::now();
 
-        let outcome = match self.routes.get(&message_type).or(self.fallback.as_ref()) {
-            // The handler runs in its own task so that a panic is caught and the message retried.
-            Some(route) => match tokio::spawn(route(envelope.clone())).await {
-                Ok(outcome) => outcome,
-                Err(join_error) => Err(HandlerError::retry(format!(
-                    "the handler panicked: {}",
-                    panic_message(join_error)
-                ))),
-            },
-            None if message_type.is_empty() => Err(HandlerError::reject(
-                "the message has no `type` header, so no handler can be chosen. Set `serializer: \
-                 messenger.transport.symfony_serializer` on this transport in messenger.yaml",
-            )),
-            None => Err(HandlerError::reject(format!(
-                "no handler for `{message_type}`. Register one with .route(..), or stop routing this class to \
-                 the Rust transport in messenger.yaml (handled here: {})",
-                self.handled_types()
-            ))),
+        let outcome = match self.handle(&message_type, &envelope, &mut stop).await {
+            Ran::Finished(outcome) => outcome,
+            Ran::TooLong(limit) => {
+                let reason = format!("the handler was stopped, it took more than {limit:?}");
+                if envelope.header(FAIL_ON_TIMEOUT_HEADER) == Some("1") {
+                    Err(HandlerError::reject(reason))
+                } else {
+                    Err(HandlerError::retry(reason))
+                }
+            }
+            Ran::Interrupted => {
+                self.counts.given_back.fetch_add(1, Ordering::Relaxed);
+                // Not a failure: the same retry count, due at once.
+                settle(&message_type, "give it back", self.reconnect_for, &mut stop, || {
+                    transport.retry(receipt.clone(), envelope.clone(), Duration::ZERO)
+                })
+                .await;
+                return;
+            }
         };
         let elapsed_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
         let shown_type = if message_type.is_empty() {
@@ -334,11 +435,14 @@ impl Router {
             &message_type
         };
 
-        let (acknowledged, action) = match outcome {
+        match outcome {
             Ok(()) => {
                 self.counts.handled.fetch_add(1, Ordering::Relaxed);
                 tracing::debug!(message_type, attempt, elapsed_ms, "{shown_type} handled");
-                (transport.ack(receipt).await, "acknowledge it")
+                settle(shown_type, "acknowledge it", self.reconnect_for, &mut stop, || {
+                    transport.ack(receipt.clone())
+                })
+                .await;
             }
             Err(HandlerError::Retry(error)) if retries < policy.max_retries && !retry_deadline_passed => {
                 self.counts.retried.fetch_add(1, Ordering::Relaxed);
@@ -352,10 +456,11 @@ impl Router {
                     "{shown_type} failed (attempt {attempt} of {}), retrying in {delay:?}: {error}",
                     policy.max_retries + 1,
                 );
-                let scheduled = transport
-                    .retry(receipt, envelope.with_retry_count(attempt), delay)
-                    .await;
-                (scheduled, "schedule its retry")
+                let next = envelope.with_retry_count(attempt);
+                settle(shown_type, "schedule its retry", self.reconnect_for, &mut stop, || {
+                    transport.retry(receipt.clone(), next.clone(), delay)
+                })
+                .await;
             }
             Err(HandlerError::Retry(error)) => {
                 self.counts.rejected.fetch_add(1, Ordering::Relaxed);
@@ -367,7 +472,10 @@ impl Router {
                     "{shown_type} failed {attempt} time(s), giving up and rejecting it: {error}"
                 );
                 let reason = format!("{error} (failed {attempt} time(s), no retry left)");
-                (transport.reject(receipt, &reason).await, "reject it")
+                settle(shown_type, "reject it", self.reconnect_for, &mut stop, || {
+                    transport.reject(receipt.clone(), &reason)
+                })
+                .await;
             }
             Err(HandlerError::Reject(error)) => {
                 self.counts.rejected.fetch_add(1, Ordering::Relaxed);
@@ -378,16 +486,40 @@ impl Router {
                     body = %preview(envelope.body()),
                     "{shown_type} rejected, it will not be retried: {error}"
                 );
-                (transport.reject(receipt, &error.to_string()).await, "reject it")
+                let reason = error.to_string();
+                settle(shown_type, "reject it", self.reconnect_for, &mut stop, || {
+                    transport.reject(receipt.clone(), &reason)
+                })
+                .await;
             }
+        }
+    }
+
+    /// Runs the handler of a message, if it has one.
+    async fn handle(&self, message_type: &str, envelope: &Envelope, stop: &mut Stop) -> Ran {
+        let Some(route) = self.routes.get(message_type).or(self.fallback.as_ref()) else {
+            return Ran::Finished(Err(HandlerError::reject(if message_type.is_empty() {
+                "the message has no `type` header, so no handler can be chosen. Set `serializer: \
+                 messenger.transport.symfony_serializer` on this transport in messenger.yaml"
+                    .to_owned()
+            } else {
+                format!(
+                    "no handler for `{message_type}`. Register one with .route(..), or stop routing this class to \
+                     the Rust transport in messenger.yaml (handled here: {})",
+                    self.handled_types()
+                )
+            })));
         };
 
-        if let Err(error) = acknowledged {
-            tracing::error!(
-                message_type,
-                code = error.code(),
-                "{shown_type}: could not {action}; the transport will deliver it again: {error}"
-            );
+        run_handler(route(envelope.clone()), self.timeout_for(envelope), stop).await
+    }
+
+    /// The time a message's handler has: its own (Laravel's `$timeout`), or the consumer's.
+    fn timeout_for(&self, envelope: &Envelope) -> Option<Duration> {
+        match envelope.header(TIMEOUT_HEADER).and_then(|seconds| seconds.parse().ok()) {
+            Some(0) => None,
+            Some(seconds) => Some(Duration::from_secs(seconds)),
+            None => self.handler_timeout,
         }
     }
 
@@ -401,6 +533,18 @@ impl Router {
     }
 }
 
+/// Laravel's `retryUntil()`.
+fn retry_deadline_passed(envelope: &Envelope) -> bool {
+    envelope
+        .header(RETRY_UNTIL_HEADER)
+        .and_then(|until| until.parse::<u64>().ok())
+        .is_some_and(|until| {
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .is_ok_and(|now| now.as_secs() >= until)
+        })
+}
+
 /// The start of a message body, for logs.
 fn preview(body: &str) -> String {
     const MAX: usize = 200;
@@ -408,18 +552,6 @@ fn preview(body: &str) -> String {
         Some((cut, _)) => format!("{}… ({} bytes)", &body[..cut], body.len()),
         None => body.to_owned(),
     }
-}
-
-fn panic_message(error: tokio::task::JoinError) -> String {
-    if !error.is_panic() {
-        return error.to_string();
-    }
-    let payload = error.into_panic();
-    payload
-        .downcast_ref::<&str>()
-        .map(|message| (*message).to_owned())
-        .or_else(|| payload.downcast_ref::<String>().cloned())
-        .unwrap_or_else(|| "(no message)".into())
 }
 
 fn log_task_failure(finished: Result<(), tokio::task::JoinError>) {

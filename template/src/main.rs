@@ -1,4 +1,5 @@
 use std::process::ExitCode;
+use std::time::Duration;
 
 use crab_worker::RetryPolicy;
 
@@ -48,8 +49,12 @@ async fn run() -> crab_worker::Result<()> {
         // Symfony's retry_strategy, from the CRAB_WORKER_* variables messenger.yaml reads too.
         .retry_policy(RetryPolicy::from_env()?)
         .concurrency(32)
-        .run_until(async {
-            tokio::signal::ctrl_c().await.ok();
-        })
+        // A stuck handler is stopped and its message retried. Keep it under the transport's
+        // redeliver_timeout (Symfony, 1 h) or retry_after (Laravel, 90 s).
+        .handler_timeout(Duration::from_secs(60))
+        // When asked to stop, wait this long, then give back what is not finished. Keep it 10 s
+        // under what systemd, Docker or Kubernetes allows: see docs/deployment.md.
+        .shutdown_timeout(Duration::from_secs(20))
+        .run_until(crab_worker::shutdown_signal())
         .await
 }

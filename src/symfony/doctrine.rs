@@ -17,7 +17,7 @@ use tokio::sync::Mutex;
 use tokio::time::Instant;
 
 use crate::dsn::Dsn;
-use crate::error::{Context, Service, connect_within};
+use crate::error::{CONNECT_TIMEOUT, Context, Service, connect_within};
 use crate::inspect::{Inspect, Peeked, Stats};
 use crate::{Delivery, Envelope, Error, Result, Transport};
 
@@ -174,7 +174,10 @@ impl DoctrineTransport {
         let pool = connect_within(
             Service::PostgreSql,
             url,
-            PgPoolOptions::new().max_connections(10).connect(url),
+            PgPoolOptions::new()
+                .max_connections(10)
+                .acquire_timeout(CONNECT_TIMEOUT)
+                .connect(url),
         )
         .await?;
 

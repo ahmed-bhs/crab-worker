@@ -22,9 +22,15 @@ pub struct Delivery<R> {
 ///
 /// [`receive`](Self::receive) is called by one loop at a time; `ack`, `retry` and `reject`
 /// may be called from several tasks at once.
+///
+/// When the connection is lost, an operation fails with an error for which
+/// [`Error::is_connection_lost`](crate::Error::is_connection_lost) is true, and the next call
+/// connects again: the consumer calls `receive` again, and `ack`, `retry` or `reject` with the
+/// same receipt. If the receipt died with its connection, they return
+/// [`Error::ConnectionClosed`](crate::Error::ConnectionClosed), which is not tried again.
 pub trait Transport: Send + Sync + 'static {
     /// Identifies a received message until it is acknowledged.
-    type Receipt: Send + 'static;
+    type Receipt: Clone + Send + Sync + 'static;
 
     /// Waits for the next message.
     fn receive(&self) -> impl Future<Output = Result<Delivery<Self::Receipt>>> + Send;
